@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURUM — The Flagship Sedan</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #080808;
+    --deep: #0e0c0a;
+    --gold: #c9a84c;
+    --gold-light: #e8cc7a;
+    --gold-pale: #f5e6b8;
+    --white: #f0ead8;
+    --fog: rgba(201,168,76,0.04);
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Cormorant Garamond', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed; width: 8px; height: 8px;
+    background: var(--gold); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s ease;
+  }
+  .cursor-ring {
+    position: fixed; width: 32px; height: 32px;
+    border: 1px solid rgba(201,168,76,0.5); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: all 0.3s ease;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    padding: 32px 64px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(to bottom, rgba(8,8,8,0.9), transparent);
+  }
+  .nav-logo {
+    font-family: 'Cinzel', serif;
+    font-size: 22px; letter-spacing: 0.5em;
+    color: var(--gold); font-weight: 300;
+  }
+  .nav-links { display: flex; gap: 48px; }
+  .nav-links a {
+    font-size: 11px; letter-spacing: 0.35em;
+    text-transform: uppercase; color: rgba(240,234,216,0.6);
+    text-decoration: none;
+    transition: color 0.5s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+
+  /* SECTIONS */
+  section { position: relative; }
+
+  /* ═══ HERO ═══ */
+  .hero {
+    height: 100vh; display: flex;
+    align-items: center; justify-content: center;
+    overflow: hidden; background: var(--black);
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 60%, rgba(40,30,10,0.6) 0%, var(--black) 70%);
+  }
+  .fog-layer {
+    position: absolute; inset: -50%;
+    background: radial-gradient(ellipse 60% 40% at 50% 70%, rgba(201,168,76,0.06) 0%, transparent 60%);
+    animation: fogDrift 12s ease-in-out infinite alternate;
+  }
+  .fog-layer2 {
+    position: absolute; inset: -50%;
+    background: radial-gradient(ellipse 40% 30% at 60% 50%, rgba(201,168,76,0.04) 0%, transparent 50%);
+    animation: fogDrift2 18s ease-in-out infinite alternate;
+  }
+  @keyframes fogDrift {
+    0% { transform: translate(-5%,0) scale(1); opacity:0.6; }
+    100% { transform: translate(5%,3%) scale(1.1); opacity:1; }
+  }
+  @keyframes fogDrift2 {
+    0% { transform: translate(3%,-2%) scale(1.05); opacity:0.4; }
+    100% { transform: translate(-4%,2%) scale(0.95); opacity:0.8; }
+  }
+
+  /* SVG Car Silhouette */
+  .car-reveal {
+    position: absolute;
+    bottom: 15%; left: 50%;
+    transform: translateX(-50%);
+    width: 70%; max-width: 900px;
+    animation: carEmerge 3s ease-out forwards;
+    opacity: 0;
+  }
+  @keyframes carEmerge {
+    0% { opacity:0; filter: brightness(0) blur(20px); transform: translateX(-50%) scale(0.95); }
+    60% { opacity:0.6; filter: brightness(0.4) blur(4px); }
+    100% { opacity:1; filter: brightness(1) blur(0); transform: translateX(-50%) scale(1); }
+  }
+  .car-svg path { fill: none; stroke: var(--gold); stroke-width: 0.8; opacity: 0.9; }
+  .car-body { fill: #1a1510 !important; stroke: var(--gold) !important; }
+  .car-glass { fill: rgba(201,168,76,0.08) !important; }
+  .car-light { fill: var(--gold-light) !important; stroke: none !important; filter: drop-shadow(0 0 8px var(--gold)); }
+  .car-wheel { fill: #111 !important; stroke: var(--gold) !important; }
+  .car-rim { fill: none !important; stroke: var(--gold-light) !important; stroke-width: 0.5 !important; }
+  .ground-reflect {
+    position: absolute; bottom: 14%;
+    left: 50%; transform: translateX(-50%);
+    width: 60%; max-width: 750px; height: 60px;
+    background: linear-gradient(to bottom, rgba(201,168,76,0.12), transparent);
+    filter: blur(10px);
+    animation: reflectFade 3s ease-out 1s forwards; opacity:0;
+  }
+  @keyframes reflectFade { to { opacity:1; } }
+
+  .hero-content {
+    position: relative; z-index: 10;
+    text-align: center;
+    animation: heroFadeIn 2.5s ease-out 0.5s forwards; opacity:0;
+  }
+  @keyframes heroFadeIn { to { opacity:1; } }
+  .hero-eyebrow {
+    font-size: 10px; letter-spacing: 0.7em;
+    text-transform: uppercase; color: var(--gold);
+    margin-bottom: 24px;
+  }
+  .hero-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(52px, 8vw, 120px);
+    font-weight: 300; letter-spacing: 0.15em;
+    line-height: 0.9;
+    background: linear-gradient(135deg, var(--gold-pale), var(--gold), var(--gold-light));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 32px;
+  }
+  .hero-sub {
+    font-size: 14px; letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(240,234,216,0.5);
+    font-style: italic;
+  }
+  .hero-scroll {
+    position: absolute; bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    animation: heroFadeIn 2s ease-out 2s forwards; opacity:0;
+  }
+  .hero-scroll span {
+    font-size: 9px; letter-spacing: 0.5em;
+    text-transform: uppercase; color: rgba(201,168,76,0.6);
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%,100% { transform: scaleY(1); opacity:0.6; }
+    50% { transform: scaleY(1.3); opacity:1; }
+  }
+
+  /* ═══ CRAFTSMANSHIP ═══ */
+  .craft {
+    min-height: 100vh; background: var(--deep);
+    padding: 140px 0;
+  }
+  .section-label {
+    font-size: 9px; letter-spacing: 0.8em;
+    text-transform: uppercase; color: var(--gold);
+    text-align: center; margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(32px, 5vw, 64px);
+    font-weight: 300; letter-spacing: 0.12em;
+    text-align: center; color: var(--white);
+    margin-bottom: 80px;
+  }
+  .craft-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px; max-width: 1200px; margin: 0 auto;
+    padding: 0 40px;
+  }
+  .craft-card {
+    position: relative; overflow: hidden;
+    aspect-ratio: 3/4; background: #111009;
+    display: flex; flex-direction: column;
+    justify-content: flex-end; padding: 32px;
+    transition: transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .craft-card:hover { transform: scale(1.02); z-index: 2; }
+  .craft-visual {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .craft-card:nth-child(1) .craft-visual {
+    background: radial-gradient(ellipse at center, #2a1f0a, #0a0800);
+  }
+  .craft-card:nth-child(2) .craft-visual {
+    background: radial-gradient(ellipse at center, #1a1210, #080605);
+  }
+  .craft-card:nth-child(3) .craft-visual {
+    background: radial-gradient(ellipse at center, #0f1a0f, #060a06);
+  }
+  /* Leather SVG */
+  .leather-svg, .wood-svg, .stitch-svg {
+    width: 100%; height: 100%; position: absolute; inset: 0;
+  }
+  .craft-info { position: relative; z-index: 2; }
+  .craft-info h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 18px; letter-spacing: 0.2em;
+    color: var(--gold); margin-bottom: 12px; font-weight: 300;
+  }
+  .craft-info p {
+    font-size: 13px; line-height: 1.8;
+    color: rgba(240,234,216,0.55); letter-spacing: 0.05em;
+    font-style: italic;
+  }
+  .craft-divider {
+    width: 30px; height: 1px;
+    background: var(--gold); margin-bottom: 16px;
+  }
+
+  /* ═══ PERFORMANCE ═══ */
+  .performance {
+    min-height: 100vh;
+    background: var(--black);
+    display: flex; align-items: center;
+    padding: 140px 64px;
+    position: relative; overflow: hidden;
+  }
+  .perf-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 50% at 70% 50%, rgba(201,168,76,0.05) 0%, transparent 60%);
+  }
+  .perf-content { max-width: 560px; position: relative; z-index: 2; }
+  .perf-number {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(100px, 15vw, 200px);
+    font-weight: 300; line-height: 0.85;
+    background: linear-gradient(180deg, var(--gold) 0%, rgba(201,168,76,0.2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .perf-unit {
+    font-size: 13px; letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(201,168,76,0.6);
+    margin-bottom: 40px;
+  }
+  .perf-copy {
+    font-size: 20px; line-height: 1.9; font-style: italic;
+    color: rgba(240,234,216,0.7); letter-spacing: 0.04em;
+    margin-bottom: 48px;
+  }
+  .perf-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .stat-item { border-top: 1px solid rgba(201,168,76,0.2); padding-top: 20px; }
+  .stat-value {
+    font-family: 'Cinzel', serif;
+    font-size: 28px; color: var(--gold-light); letter-spacing: 0.1em;
+  }
+  .stat-label {
+    font-size: 10px; letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(240,234,216,0.4);
+    margin-top: 6px;
+  }
+  .perf-visual {
+    position: absolute; right: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 55%; opacity: 0.4;
+  }
+
+  /* ═══ INTERIOR GALLERY ═══ */
+  .gallery {
+    padding: 140px 0; background: #0a0806;
+    overflow: hidden;
+  }
+  .gallery-strip {
+    display: flex; gap: 16px;
+    animation: galleryScroll 30s linear infinite;
+    width: max-content;
+  }
+  .gallery-strip:hover { animation-play-state: paused; }
+  @keyframes galleryScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .gallery-item {
+    width: 300px; height: 400px; flex-shrink: 0;
+    position: relative; overflow: hidden;
+    background: #111;
+  }
+  .gallery-item-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.8s ease;
+  }
+  .gallery-item:hover .gallery-item-inner { transform: scale(1.05); }
+  .gallery-label {
+    position: absolute; bottom: 20px; left: 20px;
+    font-size: 10px; letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(201,168,76,0.7);
+  }
+
+  /* Interior SVG panels */
+  .int-panel {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ═══ CTA ═══ */
+  .cta {
+    min-height: 70vh; background: var(--black);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 80px 40px;
+    position: relative; overflow: hidden;
+  }
+  .cta-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(201,168,76,0.06) 0%, transparent 70%);
+  }
+  .cta-line {
+    width: 1px; height: 80px;
+    background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+    margin-bottom: 48px;
+  }
+  .cta-eyebrow {
+    font-size: 10px; letter-spacing: 0.8em;
+    text-transform: uppercase; color: rgba(201,168,76,0.6);
+    margin-bottom: 32px;
+  }
+  .cta-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(40px, 6vw, 80px);
+    font-weight: 300; letter-spacing: 0.15em;
+    color: var(--white); margin-bottom: 24px;
+    line-height: 1.2;
+  }
+  .cta-sub {
+    font-size: 14px; font-style: italic;
+    color: rgba(240,234,216,0.5); letter-spacing: 0.1em;
+    margin-bottom: 64px; max-width: 480px;
+  }
+  .cta-btn {
+    display: inline-block; padding: 20px 64px;
+    border: 1px solid var(--gold);
+    font-family: 'Cinzel', serif;
+    font-size: 12px; letter-spacing: 0.5em;
+    text-transform: uppercase; color: var(--gold);
+    text-decoration: none; position: relative; overflow: hidden;
+    transition: color 0.6s;
+  }
+  .cta-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--gold);
+    transform: translateX(-101%);
+    transition: transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .cta-btn:hover::before { transform: translateX(0); }
+  .cta-btn:hover { color: var(--black); }
+  .cta-btn span { position: relative; z-index: 1; }
+
+  /* FOOTER */
+  footer {
+    padding: 48px 64px;
+    border-top: 1px solid rgba(201,168,76,0.1);
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--black);
+  }
+  footer p { font-size: 10px; letter-spacing: 0.3em; color: rgba(201,168,76,0.3); }
+
+  /* PARALLAX */
+  .parallax { transition: transform 0.1s linear; }
+
+  /* Fade-in on scroll */
+  .fade-in { opacity: 0; transform: translateY(30px); transition: opacity 1.2s ease, transform 1.2s ease; }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+  /* Gold divider line */
+  .gold-line {
+    width: 60px; height: 1px; background: var(--gold);
+    margin: 0 auto 48px;
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav>
+  <div class="nav-logo">AURUM</div>
+  <div class="nav-links">
+    <a href="#craft">Craftsmanship</a>
+    <a href="#performance">Performance</a>
+    <a href="#gallery">Interior</a>
+    <a href="#cta">Commission</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="fog-layer"></div>
+  <div class="fog-layer2"></div>
+
+  <!-- SVG Luxury Sedan -->
+  <div class="car-reveal">
+    <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" class="car-svg">
+      <!-- Shadow/ground -->
+      <ellipse cx="450" cy="305" rx="340" ry="12" fill="rgba(201,168,76,0.06)"/>
+      <!-- Body -->
+      <path class="car-body" d="M120,230 L120,200 Q130,160 180,140 L320,90 Q380,65 460,62 Q540,60 580,80 L720,130 Q780,155 790,185 L800,220 L800,250 Q800,260 788,260 L112,260 Q108,260 108,250 Z"/>
+      <!-- Hood slope -->
+      <path class="car-body" d="M580,80 Q640,100 720,130" fill="none" stroke-width="1.2"/>
+      <!-- Roof line -->
+      <path fill="none" stroke="var(--gold-light)" stroke-width="0.6" d="M320,90 Q380,65 460,62 Q540,60 580,80"/>
+      <!-- Windows -->
+      <path class="car-glass" d="M340,95 L320,92 L280,148 L370,148 Z"/>
+      <path class="car-glass" d="M380,88 L360,87 L345,148 L430,148 L432,88 Z"/>
+      <path class="car-glass" d="M470,85 L435,86 L432,148 L510,148 L515,88 Z"/>
+      <path class="car-glass" d="M560,90 L520,88 L514,148 L575,148 L590,100 Z"/>
+      <!-- Window borders -->
+      <line stroke="rgba(201,168,76,0.5)" stroke-width="0.5" x1="370" y1="148" x2="340" y2="95"/>
+      <line stroke="rgba(201,168,76,0.5)" stroke-width="0.5" x1="432" y1="148" x2="432" y2="87"/>
+      <line stroke="rgba(201,168,76,0.5)" stroke-width="0.5" x1="514" y1="148" x2="514" y2="87"/>
+      <!-- Door lines -->
+      <line stroke="rgba(201,168,76,0.3)" stroke-width="0.7" x1="365" y1="148" x2="345" y2="258"/>
+      <line stroke="rgba(201,168,76,0.3)" stroke-width="0.7" x1="430" y1="148" x2="425" y2="258"/>
+      <line stroke="rgba(201,168,76,0.3)" stroke-width="0.7" x1="516" y1="148" x2="515" y2="258"/>
+      <line stroke="rgba(201,168,76,0.3)" stroke-width="0.7" x1="578" y1="148" x2="590" y2="258"/>
+      <!-- Door handles -->
+      <rect fill="var(--gold)" x="390" y="185" width="25" height="3" rx="1.5"/>
+      <rect fill="var(--gold)" x="470" y="185" width="25" height="3" rx="1.5"/>
+      <!-- Grille -->
+      <path fill="#0d0b08" stroke="var(--gold)" stroke-width="0.8" d="M700,175 Q750,175 775,185 L785,200 L775,215 Q750,222 700,220 Z"/>
+      <line stroke="rgba(201,168,76,0.5)" stroke-width="0.5" x1="730" y1="177" x2="730" y2="218"/>
+      <line stroke="rgba(201,168,76,0.5)" stroke-width="0.5" x1="755" y1="180" x2="758" y2="215"/>
+      <!-- Headlights -->
+      <path class="car-light" d="M770,178 Q790,183 795,195 L793,200 Q785,192 768,186 Z"/>
+      <path class="car-light" d="M770,210 Q790,206 795,198 L792,205 Q784,212 768,212 Z"/>
+      <!-- Taillights -->
+      <rect class="car-light" x="108" y="183" width="14" height="30" rx="2" opacity="0.7"/>
+      <!-- Chrome strip -->
+      <line stroke="var(--gold-light)" stroke-width="1.5" x1="160" y1="195" x2="700" y2="195" opacity="0.3"/>
+      <!-- Wheels -->
+      <circle class="car-wheel" cx="230" cy="262" r="44"/>
+      <circle stroke="var(--gold)" fill="none" stroke-width="1" cx="230" cy="262" r="38"/>
+      <circle stroke="var(--gold-light)" fill="none" stroke-width="0.5" cx="230" cy="262" r="28"/>
+      <!-- Spokes front wheel -->
+      <line class="car-rim" x1="230" y1="224" x2="230" y2="300"/>
+      <line class="car-rim" x1="192" y1="240" x2="268" y2="284"/>
+      <line class="car-rim" x1="192" y1="284" x2="268" y2="240"/>
+      <line class="car-rim" x1="192" y1="262" x2="268" y2="262"/>
+      <circle fill="var(--gold)" cx="230" cy="262" r="6"/>
+
+      <circle class="car-wheel" cx="670" cy="262" r="44"/>
+      <circle stroke="var(--gold)" fill="none" stroke-width="1" cx="670" cy="262" r="38"/>
+      <circle stroke="var(--gold-light)" fill="none" stroke-width="0.5" cx="670" cy="262" r="28"/>
+      <line class="car-rim" x1="670" y1="224" x2="670" y2="300"/>
+      <line class="car-rim" x1="632" y1="240" x2="708" y2="284"/>
+      <line class="car-rim" x1="632" y1="284" x2="708" y2="240"/>
+      <line class="car-rim" x1="632" y1="262" x2="708" y2="262"/>
+      <circle fill="var(--gold)" cx="670" cy="262" r="6"/>
+      <!-- Wheel arches -->
+      <path fill="none" stroke="var(--gold)" stroke-width="1" d="M188,230 Q195,210 230,210 Q265,210 272,230"/>
+      <path fill="none" stroke="var(--gold)" stroke-width="1" d="M628,230 Q635,210 670,210 Q705,210 712,230"/>
+      <!-- Bumper -->
+      <path fill="#1a1510" stroke="rgba(201,168,76,0.4)" stroke-width="0.7" d="M120,240 Q115,250 112,258 L118,262 L130,262 L130,240 Z"/>
+      <path fill="#1a1510" stroke="rgba(201,168,76,0.4)" stroke-width="0.7" d="M770,240 Q790,248 795,258 L788,262 L775,262 L770,240 Z"/>
+    </svg>
+  </div>
+
+  <div class="ground-reflect"></div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">The New Standard of Silence</p>
+    <h1 class="hero-title">AURUM<br>VII</h1>
+    <p class="hero-sub">Crafted without compromise · 2025</p>
+  </div>
+
+  <div class="hero-scroll">
+    <span>Descend</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- CRAFTSMANSHIP -->
+<section class="craft" id="craft">
+  <p class="section-label fade-in">Chapter I</p>
+  <h2 class="section-title fade-in">The Art of<br><em>Making</em></h2>
+  <div class="gold-line fade-in"></div>
+
+  <div class="craft-grid fade-in">
+    <!-- Leather Card -->
+    <div class="craft-card">
+      <div class="craft-visual">
+        <svg viewBox="0 0 300 400" class="leather-svg">
+          <defs>
+            <pattern id="leatherPat" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M0,10 Q5,0 10,10 Q15,20 20,10" fill="none" stroke="rgba(201,168,76,0.15)" stroke-width="0.5"/>
+              <path d="M0,0 Q10,5 20,0" fill="none" stroke="rgba(201,168,76,0.08)" stroke-width="0.3"/>
+            </pattern>
+          </defs>
+          <rect width="300" height="400" fill="#1a0f08"/>
+          <rect width="300" height="400" fill="url(#leatherPat)"/>
+          <rect x="60" y="80" width="180" height="240" rx="4" fill="none" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
+          <rect x="70" y="90" width="160" height="220" rx="3" fill="none" stroke="rgba(201,168,76,0.15)" stroke-width="0.5"/>
+          <line stroke="rgba(201,168,76,0.2)" stroke-width="0.5" x1="150" y1="80" x2="150" y2="320"/>
+          <circle cx="150" cy="200" r="20" fill="none" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+          <circle cx="150" cy="200" r="6" fill="rgba(201,168,76,0.3)"/>
+          <text x="150" y="360" text-anchor="middle" fill="rgba(201,168,76,0.4)" font-family="'Cormorant Garamond'" font-size="11" letter-spacing="4">NAPPA</text>
+        </svg>
+      </div>
+      <div class="craft-info">
+        <div class="craft-divider"></div>
+        <h3>Full-Grain Nappa</h3>
+        <p>Hand-selected hides from a single European tannery. Each seat requires three days of artisan work.</p>
+      </div>
+    </div>
+
+    <!-- Stitching Card -->
+    <div class="craft-card">
+      <div class="craft-visual">
+        <svg viewBox="0 0 300 400" class="stitch-svg">
+          <rect width="300" height="400" fill="#0d0a08"/>
+          <!-- Diamond stitching pattern -->
+          <defs>
+            <pattern id="stitchPat" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M0,15 L15,0 L30,15 L15,30 Z" fill="none" stroke="rgba(201,168,76,0.2)" stroke-width="0.6"/>
+              <circle cx="15" cy="0" r="1.5" fill="rgba(201,168,76,0.3)"/>
+              <circle cx="30" cy="15" r="1.5" fill="rgba(201,168,76,0.3)"/>
+              <circle cx="15" cy="30" r="1.5" fill="rgba(201,168,76,0.3)"/>
+              <circle cx="0" cy="15" r="1.5" fill="rgba(201,168,76,0.3)"/>
+            </pattern>
+          </defs>
+          <rect x="40" y="60" width="220" height="280" rx="4" fill="url(#stitchPat)" stroke="rgba(201,168,76,0.25)" stroke-width="1"/>
+          <!-- Center stitching line -->
+          <path d="M150,60" fill="none"/>
+          <path d="M40,200 Q150,180 260,200" fill="none" stroke="rgba(201,168,76,0.4)" stroke-width="1.5" stroke-dasharray="4,4"/>
+          <text x="150" y="380" text-anchor="middle" fill="rgba(201,168,76,0.4)" font-family="'Cormorant Garamond'" font-size="11" letter-spacing="4">STITCHING</text>
+        </svg>
+      </div>
+      <div class="craft-info">
+        <div class="craft-divider"></div>
+        <h3>Diamond Stitching</h3>
+        <p>18,000 individual stitches per interior. Colour-matched threads sourced from a 140-year-old French atelier.</p>
+      </div>
+    </div>
+
+    <!-- Wood Card -->
+    <div class="craft-card">
+      <div class="craft-visual">
+        <svg viewBox="0 0 300 400" class="wood-svg">
+          <defs>
+            <pattern id="woodPat" width="300" height="40" patternUnits="userSpaceOnUse">
+              <rect width="300" height="40" fill="#1a1006"/>
+              <path d="M0,20 Q75,15 150,20 Q225,25 300,20" fill="none" stroke="rgba(201,168,76,0.12)" stroke-width="1.5"/>
+              <path d="M0,10 Q60,5 120,12 Q180,19 240,10 Q270,6 300,10" fill="none" stroke="rgba(201,168,76,0.07)" stroke-width="0.8"/>
+              <path d="M0,30 Q90,25 150,30 Q210,35 300,28" fill="none" stroke="rgba(201,168,76,0.09)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="300" height="400" fill="url(#woodPat)"/>
+          <rect x="30" y="80" width="240" height="240" rx="2" fill="none" stroke="rgba(201,168,76,0.35)" stroke-width="1.2"/>
+          <rect x="35" y="85" width="230" height="230" rx="1" fill="none" stroke="rgba(201,168,76,0.1)" stroke-width="0.4"/>
+          <!-- Grain highlight -->
+          <rect x="30" y="80" width="240" height="2" fill="rgba(201,168,76,0.4)"/>
+          <rect x="30" y="318" width="240" height="2" fill="rgba(201,168,76,0.4)"/>
+          <text x="150" y="360" text-anchor="middle" fill="rgba(201,168,76,0.4)" font-family="'Cormorant Garamond'" font-size="11" letter-spacing="4">BURL WALNUT</text>
+        </svg>
+      </div>
+      <div class="craft-info">
+        <div class="craft-divider"></div>
+        <h3>Open-Pore Walnut</h3>
+        <p>Matched burl veneer from the same tree. Finished with nine coats of hand-rubbed oil lacquer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERFORMANCE -->
+<section class="performance" id="performance">
+  <div class="perf-bg"></div>
+  <div class="perf-content fade-in">
+    <div class="section-label">Chapter II</div>
+    <div class="perf-number">523</div>
+    <div class="perf-unit">Horsepower · Twin-Turbo V8</div>
+    <p class="perf-copy">
+      Power that arrives without announcement. Speed that unfolds like silk. The Aurum VII moves through silence and arrives in authority.
+    </p>
+    <div class="perf-stats">
+      <div class="stat-item">
+        <div class="stat-value">3.6s</div>
+        <div class="stat-label">0 – 100 km/h</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">305</div>
+        <div class="stat-label">Top Speed km/h</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">24db</div>
+        <div class="stat-label">Cabin Noise Floor</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">48V</div>
+        <div class="stat-label">Mild Hybrid System</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Abstract engine visual -->
+  <div class="perf-visual">
+    <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="engGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="rgba(201,168,76,0.15)"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </radialGradient>
+      </defs>
+      <circle cx="300" cy="250" r="200" fill="url(#engGrad)"/>
+      <circle cx="300" cy="250" r="180" fill="none" stroke="rgba(201,168,76,0.08)" stroke-width="1"/>
+      <circle cx="300" cy="250" r="140" fill="none" stroke="rgba(201,168,76,0.12)" stroke-width="0.5"/>
+      <circle cx="300" cy="250" r="100" fill="none" stroke="rgba(201,168,76,0.1)" stroke-width="1"/>
+      <circle cx="300" cy="250" r="60" fill="none" stroke="rgba(201,168,76,0.2)" stroke-width="1"/>
+      <circle cx="300" cy="250" r="20" fill="rgba(201,168,76,0.1)" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+      <!-- Tick marks -->
+      <g stroke="rgba(201,168,76,0.3)" stroke-width="1">
+        <line x1="300" y1="70" x2="300" y2="90"/>
+        <line x1="480" y1="250" x2="460" y2="250"/>
+        <line x1="300" y1="430" x2="300" y2="410"/>
+        <line x1="120" y1="250" x2="140" y2="250"/>
+        <line x1="427" y1="123" x2="413" y2="137"/>
+        <line x1="427" y1="377" x2="413" y2="363"/>
+        <line x1="173" y1="377" x2="187" y2="363"/>
+        <line x1="173" y1="123" x2="187" y2="137"/>
+      </g>
+      <!-- Rotating element -->
+      <line stroke="rgba(201,168,76,0.5)" stroke-width="1" x1="300" y1="250" x2="300" y2="110">
+        <animateTransform attributeName="transform" type="rotate" from="0 300 250" to="360 300 250" dur="8s" repeatCount="indefinite"/>
+      </line>
+    </svg>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="gallery" id="gallery">
+  <p class="section-label fade-in" style="margin-bottom:16px">Chapter III</p>
+  <h2 class="section-title fade-in" style="margin-bottom:60px">Interior<br><em>Gallery</em></h2>
+
+  <div style="overflow:hidden">
+    <div class="gallery-strip" id="galleryStrip">
+      <!-- Items duplicated for infinite loop -->
+      <!-- 1 -->
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#120d08"/>
+            <defs><pattern id="s1" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.8" fill="rgba(201,168,76,0.2)"/></pattern></defs>
+            <rect width="300" height="400" fill="url(#s1)"/>
+            <!-- Steering wheel -->
+            <circle cx="150" cy="220" r="80" fill="none" stroke="rgba(201,168,76,0.5)" stroke-width="2"/>
+            <circle cx="150" cy="220" r="60" fill="none" stroke="rgba(201,168,76,0.2)" stroke-width="1"/>
+            <circle cx="150" cy="220" r="15" fill="rgba(201,168,76,0.15)" stroke="rgba(201,168,76,0.5)" stroke-width="1.5"/>
+            <line stroke="rgba(201,168,76,0.4)" stroke-width="2" x1="150" y1="160" x2="150" y2="205"/>
+            <line stroke="rgba(201,168,76,0.4)" stroke-width="2" x1="90" y1="248" x2="135" y2="228"/>
+            <line stroke="rgba(201,168,76,0.4)" stroke-width="2" x1="210" y1="248" x2="165" y2="228"/>
+            <text x="150" y="380" text-anchor="middle" fill="rgba(201,168,76,0.35)" font-family="'Cinzel'" font-size="9" letter-spacing="4">WHEEL</text>
+          </svg>
+        </div>
+        <div class="gallery-label">Steering Column</div>
+      </div>
+      <!-- 2 -->
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#0e0a06"/>
+            <!-- Dashboard -->
+            <path fill="#1a1208" stroke="rgba(201,168,76,0.3)" stroke-width="1" d="M30,150 Q150,120 270,150 L280,300 L20,300 Z"/>
+            <circle cx="100" cy="200" r="35" fill="none" stroke="rgba(201,168,76,0.4)" stroke-width="1.5"/>
+            <circle cx="200" cy="200" r="35" fill="none" stroke="rgba(201,168,76,0.4)" stroke-width="1.5"/>
+            <line stroke="rgba(201,168,76,0.6)" stroke-width="2" x1="100" y1="200" x2="118" y2="175">
+              <animateTransform attributeName="transform" type="rotate" from="0 100 200" to="360 100 200" dur="4s" repeatCount="indefinite"/>
+            </line>
+            <line stroke="rgba(201,168,76,0.6)" stroke-width="2" x1="200" y1="200" x2="200" y2="172">
+              <animateTransform attributeName="transform" type="rotate" from="120 200 200" to="480 200 200" dur="2s" repeatCount="indefinite"/>
+            </line>
+            <text x="150" y="380" text-anchor="middle" fill="rgba(201,168,76,0.35)" font-family="'Cinzel'" font-size="9" letter-spacing="4">GAUGES</text>
+          </svg>
+        </div>
+        <div class="gallery-label">Instrument Binnacle</div>
+      </div>
+      <!-- 3 -->
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#0a0806"/>
+            <defs>
+              <pattern id="woodStrip" width="300" height="20" patternUnits="userSpaceOnUse">
+                <rect width="300" height="20" fill="#1a1006"/>
+                <path d="M0,10 Q150,6 300,10" fill="none" stroke="rgba(201,168,76,0.15)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect x="30" y="100" width="240" height="200" fill="url(#woodStrip)" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+            <rect x="30" y="100" width="240" height="3" fill="rgba(201,168,76,0.5)"/>
+            <rect x="30" y="297" width="240" height="3" fill="rgba(201,168,76,0.5)"/>
+            <!-- Knobs -->
+            <circle cx="100" cy="270" r="18" fill="#111" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+            <circle cx="100" cy="270" r="10" fill="none" stroke="rgba(201,168,76,0.25)" stroke-width="0.5"/>
+            <circle cx="200" cy="270" r="18" fill="#111" stroke="rgba(201,168,76,0.4)" stroke-width="1"/>
+            <circle cx="200" cy="270" r="10" fill="none" stroke="rgba(201,168,76,0.25)" stroke-width="0.5"/>
+            <text x="150" y="380" text-anchor="middle" fill="rgba(201,168,76,0.35)" font-family="'Cinzel'" font-size="9" letter-spacing="4">CONSOLE</text>
+          </svg>
+        </div>
+        <div class="gallery-label">Centre Console</div>
+      </div>
+      <!-- 4 -->
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#100c08"/>
+            <!-- Seat -->
+            <path fill="#1a1005" stroke="rgba(201,168,76,0.3)" stroke-width="1" d="M60,180 Q60,120 150,110 Q240,120 240,180 L240,320 Q240,340 150,345 Q60,340 60,320 Z"/>
+            <!-- Diamond stitch -->
+            <defs><pattern id="diaStitch" width="25" height="25" patternUnits="userSpaceOnUse">
+              <path d="M0,12.5 L12.5,0 L25,12.5 L12.5,25 Z" fill="none" stroke="rgba(201,168,76,0.18)" stroke-width="0.6"/>
+              <circle cx="12.5" cy="0" r="1.2" fill="rgba(201,168,76,0.25)"/>
+              <circle cx="25" cy="12.5" r="1.2" fill="rgba(201,168,76,0.25)"/>
+              <circle cx="12.5" cy="25" r="1.2" fill="rgba(201,168,76,0.25)"/>
+              <circle cx="0" cy="12.5" r="1.2" fill="rgba(201,168,76,0.25)"/>
+            </pattern></defs>
+            <path fill="url(#diaStitch)" d="M65,185 Q65,125 150,115 Q235,125 235,185 L235,315 Q235,335 150,340 Q65,335 65,315 Z"/>
+            <text x="150" y="385" text-anchor="middle" fill="rgba(201,168,76,0.35)" font-family="'Cinzel'" font-size="9" letter-spacing="4">SEATING</text>
+          </svg>
+        </div>
+        <div class="gallery-label">Diamond-Stitched Seat</div>
+      </div>
+      <!-- Duplicate for loop -->
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#0c0a08"/>
+            <!-- Ambient lighting strip -->
+            <rect x="0" y="180" width="300" height="40" fill="none"/>
+            <defs><linearGradient id="ambGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="transparent"/>
+              <stop offset="30%" stop-color="rgba(201,168,76,0.4)"/>
+              <stop offset="70%" stop-color="rgba(201,168,76,0.4)"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </linearGradient></defs>
+            <rect x="0" y="195" width="300" height="3" fill="url(#ambGrad)"/>
+            <rect x="0" y="195" width="300" height="3" fill="url(#ambGrad)" opacity="0.5" transform="translate(0,3)"/>
+            <!-- Door panel -->
+            <path fill="#161008" stroke="rgba(201,168,76,0.2)" stroke-width="0.8" d="M20,60 L280,60 L290,340 L10,340 Z"/>
+            <path fill="none" stroke="rgba(201,168,76,0.15)" stroke-width="0.5" d="M40,80 L260,80 L268,320 L32,320 Z"/>
+            <text x="150" y="380" text-anchor="middle" fill="rgba(201,168,76,0.35)" font-family="'Cinzel'" font-size="9" letter-spacing="4">AMBIENCE</text>
+          </svg>
+        </div>
+        <div class="gallery-label">Ambient Lighting</div>
+      </div>
+      <!-- Repeat first 3 for seamless loop -->
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#120d08"/>
+            <defs><pattern id="s1b" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="0.8" fill="rgba(201,168,76,0.2)"/></pattern></defs>
+            <rect width="300" height="400" fill="url(#s1b)"/>
+            <circle cx="150" cy="220" r="80" fill="none" stroke="rgba(201,168,76,0.5)" stroke-width="2"/>
+            <circle cx="150" cy="220" r="60" fill="none" stroke="rgba(201,168,76,0.2)" stroke-width="1"/>
+            <circle cx="150" cy="220" r="15" fill="rgba(201,168,76,0.15)" stroke="rgba(201,168,76,0.5)" stroke-width="1.5"/>
+            <line stroke="rgba(201,168,76,0.4)" stroke-width="2" x1="150" y1="160" x2="150" y2="205"/>
+            <line stroke="rgba(201,168,76,0.4)" stroke-width="2" x1="90" y1="248" x2="135" y2="228"/>
+            <line stroke="rgba(201,168,76,0.4)" stroke-width="2" x1="210" y1="248" x2="165" y2="228"/>
+          </svg>
+        </div>
+        <div class="gallery-label">Steering Column</div>
+      </div>
+      <div class="gallery-item">
+        <div class="gallery-item-inner">
+          <svg viewBox="0 0 300 400" width="300" height="400">
+            <rect width="300" height="400" fill="#0e0a06"/>
+            <path fill="#1a1208" stroke="rgba(201,168,76,0.3)" stroke-width="1" d="M30,150 Q150,120 270,150 L280,300 L20,300 Z"/>
+            <circle cx="100" cy="200" r="35" fill="none" stroke="rgba(201,168,76,0.4)" stroke-width="1.5"/>
+            <circle cx="200" cy="200" r="35" fill="none" stroke="rgba(201,168,76,0.4)" stroke-width="1.5"/>
+            <line stroke="rgba(201,168,76,0.6)" stroke-width="2" x1="100" y1="200" x2="118" y2="175">
+              <animateTransform attributeName="transform" type="rotate" from="0 100 200" to="360 100 200" dur="4s" repeatCount="indefinite"/>
+            </line>
+            <line stroke="rgba(201,168,76,0.6)" stroke-width="2" x1="200" y1="200" x2="200" y2="172">
+              <animateTransform attributeName="transform" type="rotate" from="120 200 200" to="480 200 200" dur="2s" repeatCount="indefinite"/>
+            </line>
+          </svg>
+        </div>
+        <div class="gallery-label">Instrument Binnacle</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="cta">
+  <div class="cta-bg"></div>
+  <div class="cta-line"></div>
+  <p class="cta-eyebrow fade-in">An Object of Permanence</p>
+  <h2 class="cta-title fade-in">Commission<br>Yours</h2>
+  <p class="cta-sub fade-in">Each Aurum VII is built to a single specification — yours. Allow 14 weeks for delivery from the atelier.</p>
+  <a href="#" class="cta-btn fade-in"><span>Begin the Commission</span></a>
+</section>
+
+<footer>
+  <p>AURUM MOTOR COMPANY · EST. MCMXXXVIII</p>
+  <p>PRIVACY · TERMS · CONTACT</p>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    setTimeout(() => {
+      ring.style.left = e.clientX + 'px';
+      ring.style.top = e.clientY + 'px';
+    }, 80);
+  });
+
+  // Fade-in on scroll
+  const fades = document.querySelectorAll('.fade-in');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 120);
+      }
+    });
+  }, { threshold: 0.15 });
+  fades.forEach(el => obs.observe(el));
+
+  // Parallax
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    document.querySelector('.fog-layer').style.transform = `translateY(${y * 0.15}px)`;
+    document.querySelector('.fog-layer2').style.transform = `translateY(${y * 0.08}px)`;
+  });
+</script>
+</body>
+</html>
