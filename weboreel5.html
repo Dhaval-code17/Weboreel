@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATAVERSE — The Story in Numbers</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#020408;color:#e0f0ff;font-family:'Rajdhani',sans-serif;overflow:hidden;cursor:none}
+canvas{position:fixed;top:0;left:0}
+#cursor{position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#cursor svg{transition:transform 0.2s}
+#cursor.hover svg{transform:scale(1.5)}
+#hud{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#top-hud{position:fixed;top:0;left:0;right:0;padding:20px 30px;display:flex;justify-content:space-between;align-items:center;z-index:20}
+.hud-title{font-family:'Orbitron',sans-serif;font-size:0.7rem;letter-spacing:0.3em;color:#4488ff;text-transform:uppercase}
+.hud-val{font-family:'Orbitron',sans-serif;font-size:0.65rem;color:#88aacc;letter-spacing:0.1em}
+.hud-big{font-size:1.2rem;color:#4488ff}
+#node-info{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);text-align:center;z-index:20;pointer-events:none;width:min(500px,90vw)}
+#node-info .ni-label{font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:0.25em;color:#4488ff;margin-bottom:8px}
+#node-info .ni-title{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;color:#ffffff;line-height:1;text-shadow:0 0 40px rgba(68,136,255,0.6);transition:all 0.5s}
+#node-info .ni-text{font-size:0.85rem;color:#88aacc;line-height:1.8;margin-top:8px;transition:all 0.5s}
+#node-info .ni-stats{display:flex;gap:20px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.ni-stat{text-align:center}
+.ni-stat .sv{font-family:'Orbitron',sans-serif;font-size:1.1rem;color:#4488ff;font-weight:700}
+.ni-stat .sl{font-size:0.65rem;color:#446688;letter-spacing:0.1em;text-transform:uppercase}
+#filter-bar{position:fixed;top:70px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:20}
+.filter-btn{font-family:'Orbitron',sans-serif;font-size:0.6rem;letter-spacing:0.1em;padding:6px 16px;background:rgba(4,8,20,0.8);border:1px solid #1a2a44;color:#446688;cursor:pointer;transition:all 0.3s;pointer-events:all}
+.filter-btn:hover,.filter-btn.active{border-color:#4488ff;color:#4488ff;background:rgba(68,136,255,0.08);box-shadow:0 0 20px rgba(68,136,255,0.15)}
+#connection-count{position:fixed;top:30px;right:30px;font-family:'Orbitron',sans-serif;font-size:0.6rem;color:#446688;text-align:right;z-index:20}
+</style>
+</head>
+<body>
+<canvas id="universe"></canvas>
+<div id="cursor">
+  <svg width="30" height="30" viewBox="0 0 30 30">
+    <circle cx="15" cy="15" r="12" stroke="#4488ff" stroke-width="0.5" fill="none" stroke-dasharray="3 3"/>
+    <circle cx="15" cy="15" r="4" stroke="#4488ff" stroke-width="1" fill="none"/>
+    <line x1="15" y1="3" x2="15" y2="8" stroke="#4488ff" stroke-width="0.5"/>
+    <line x1="15" y1="22" x2="15" y2="27" stroke="#4488ff" stroke-width="0.5"/>
+    <line x1="3" y1="15" x2="8" y2="15" stroke="#4488ff" stroke-width="0.5"/>
+    <line x1="22" y1="15" x2="27" y2="15" stroke="#4488ff" stroke-width="0.5"/>
+  </svg>
+</div>
+<div id="top-hud">
+  <div>
+    <div class="hud-title">DATAVERSE</div>
+    <div class="hud-val">NARRATIVE TOPOLOGY SYSTEM</div>
+  </div>
+  <div style="text-align:center">
+    <div class="hud-val">NODES ACTIVE</div>
+    <div class="hud-big" id="node-count">0</div>
+  </div>
+  <div style="text-align:right">
+    <div class="hud-val">SCROLL TO ZOOM</div>
+    <div class="hud-val">DRAG TO ROTATE</div>
+  </div>
+</div>
+<div id="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all')">ALL</button>
+  <button class="filter-btn" onclick="setFilter('character')">CHARACTERS</button>
+  <button class="filter-btn" onclick="setFilter('event')">EVENTS</button>
+  <button class="filter-btn" onclick="setFilter('theme')">THEMES</button>
+  <button class="filter-btn" onclick="setFilter('place')">PLACES</button>
+</div>
+<div id="node-info">
+  <div class="ni-label">HOVER A NODE TO EXPLORE</div>
+  <div class="ni-title" id="ni-title">THE DATAVERSE</div>
+  <div class="ni-text" id="ni-text">Every story is a network. Characters, events, themes, and places — all interconnected. Explore the topology of narrative itself.</div>
+  <div class="ni-stats" id="ni-stats">
+    <div class="ni-stat"><div class="sv" id="s1">47</div><div class="sl">NODES</div></div>
+    <div class="ni-stat"><div class="sv" id="s2">189</div><div class="sl">CONNECTIONS</div></div>
+    <div class="ni-stat"><div class="sv" id="s3">12</div><div class="sl">CHAPTERS</div></div>
+    <div class="ni-stat"><div class="sv" id="s4">3.2K</div><div class="sl">MOMENTS</div></div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('universe');
+const ctx=canvas.getContext('2d');
+let W=canvas.width=window.innerWidth,H=canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight});
+
+// CURSOR
+let mx=W/2,my=H/2;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  document.getElementById('cursor').style.left=mx+'px';
+  document.getElementById('cursor').style.top=my+'px';
+});
+
+// STORY NODES
+const storyData=[
+  // CHARACTERS
+  {id:0,label:'THE PROTAGONIST',type:'character',x:0,y:0,z:0,r:16,color:'#4488ff',info:'The central consciousness. Every perception filtered through their evolving understanding. Connected to all 46 other nodes.',stats:{connections:46,weight:98,chapters:12}},
+  {id:1,label:'THE SHADOW',type:'character',x:-80,y:30,z:-20,r:12,color:'#ff4466',info:'The repressed self given form. Not enemy but mirror. Shares 23 direct connections with the protagonist.',stats:{connections:23,weight:76,chapters:8}},
+  {id:2,label:'THE GUIDE',type:'character',x:60,y:-50,z:10,r:10,color:'#44ffaa',info:'Appears at threshold moments. Catalyst, not solution. Vanishes when understanding is achieved.',stats:{connections:18,weight:65,chapters:6}},
+  {id:3,label:'THE WITNESS',type:'character',x:120,y:20,z:-40,r:8,color:'#aaffff',info:'Silent observer. Remembers everything. Their perspective reframes the entire narrative at the climax.',stats:{connections:12,weight:44,chapters:10}},
+  // EVENTS
+  {id:4,label:'THE DEPARTURE',type:'event',x:-40,y:-80,z:30,r:11,color:'#ffaa44',info:'The inciting moment. Not chosen — recognized. The world had already changed; the protagonist simply noticed.',stats:{connections:15,weight:90,chapters:1}},
+  {id:5,label:'THE DESCENT',type:'event',x:30,y:80,z:-10,r:13,color:'#ff6644',info:'The longest sequence. 200 story-days. A systematic dismantling of false certainties.',stats:{connections:21,weight:82,chapters:4}},
+  {id:6,label:'THE REVELATION',type:'event',x:-120,y:-40,z:50,r:10,color:'#ffff44',info:'Not information but re-framing. The facts were always present. Their meaning transforms everything.',stats:{connections:19,weight:77,chapters:7}},
+  {id:7,label:'THE RETURN',type:'event',x:90,y:-90,z:-30,r:9,color:'#44ff88',info:'The same world, entirely different. The journey was internal. The external is its map.',stats:{connections:14,weight:71,chapters:11}},
+  // THEMES
+  {id:8,label:'IDENTITY',type:'theme',x:-60,y:60,z:60,r:9,color:'#aa88ff',info:'The central question. Who is this person before the story assigned them a role? The answer keeps changing.',stats:{connections:28,weight:95,chapters:12}},
+  {id:9,label:'MEMORY',type:'theme',x:50,y:50,z:50,r:8,color:'#cc88ff',info:'Unreliable archivist. Memory doesn\'t record the past — it reconstructs it in service of the present.',stats:{connections:22,weight:84,chapters:9}},
+  {id:10,label:'TRANSFORMATION',type:'theme',x:-90,y:-60,z:-50,r:11,color:'#ff88cc',info:'The engine of narrative. Every scene is either catalyzing or revealing change. There is no static moment.',stats:{connections:31,weight:98,chapters:12}},
+  {id:11,label:'BELONGING',type:'theme',x:80,y:60,z:70,r:8,color:'#88ccff',info:'The wound beneath all wounds. The story is ultimately about finding one\'s right relation to existence.',stats:{connections:19,weight:79,chapters:8}},
+  // PLACES
+  {id:12,label:'THE THRESHOLD',type:'place',x:-50,y:-30,z:-80,r:10,color:'#ffcc66',info:'Every boundary in the story is a version of this. The space between knowing and not-knowing.',stats:{connections:16,weight:68,chapters:5}},
+  {id:13,label:'THE LABYRINTH',type:'place',x:40,y:-70,z:80,r:12,color:'#cc8844',info:'The middle section\'s dominant metaphor. Not a puzzle to solve but a topology to inhabit.',stats:{connections:24,weight:86,chapters:6}},
+  {id:14,label:'THE MIRROR LAKE',type:'place',x:-100,y:80,z:10,r:9,color:'#66aaff',info:'Where the protagonist confronts their own reflection. The water shows the possible, not the actual.',stats:{connections:13,weight:59,chapters:7}},
+  {id:15,label:'THE ORIGIN',type:'place',x:110,y:-20,z:-60,r:7,color:'#88ff88',info:'The place before the story. Revisited at the end with completely different eyes.',stats:{connections:10,weight:52,chapters:2}},
+];
+
+// Add more distributed nodes
+for(let i=16;i<47;i++){
+  const types=['character','event','theme','place'];
+  const t=types[i%4];
+  const colors={character:'#4488ff',event:'#ff6644',theme:'#aa88ff',place:'#ffcc66'};
+  storyData.push({id:i,label:`NODE ${i}`,type:t,
+    x:(Math.random()-0.5)*300,y:(Math.random()-0.5)*300,z:(Math.random()-0.5)*200,
+    r:Math.random()*5+3,color:colors[t],
+    info:'A narrative node in the story topology.',
+    stats:{connections:Math.floor(Math.random()*15+2),weight:Math.floor(Math.random()*60+20),chapters:Math.floor(Math.random()*8+1)}
+  });
+}
+
+// EDGES
+const edges=[];
+// Main story connections
+[[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[0,8],[0,9],[0,10],[0,11],
+ [1,5],[1,8],[1,10],[2,4],[2,7],[3,6],[3,9],[4,12],[5,13],[6,14],[7,15],
+ [8,9],[8,10],[9,10],[10,11],[12,13],[13,14]
+].forEach(([a,b])=>edges.push({a,b,strength:0.8}));
+// Random edges
+for(let i=0;i<100;i++){
+  const a=Math.floor(Math.random()*storyData.length),b=Math.floor(Math.random()*storyData.length);
+  if(a!==b)edges.push({a,b,strength:0.2+Math.random()*0.4});
+}
+
+// 3D rotation state
+let rotX=0.3,rotY=0,zoom=1,dragging=false,lastDX=0,lastDY=0;
+document.addEventListener('mousedown',()=>{dragging=true});
+document.addEventListener('mouseup',()=>{dragging=false});
+document.addEventListener('mousemove',e=>{
+  if(dragging){rotY+=e.movementX*0.005;rotX+=e.movementY*0.003;rotX=Math.max(-1,Math.min(1,rotX))}
+});
+document.addEventListener('wheel',e=>{zoom=Math.max(0.3,Math.min(3,zoom-e.deltaY*0.001))});
+// Touch
+let lastTouch=null;
+document.addEventListener('touchmove',e=>{
+  const t=e.touches[0];
+  if(lastTouch){rotY+=(t.clientX-lastTouch.x)*0.005;rotX+=(t.clientY-lastTouch.y)*0.003}
+  lastTouch={x:t.clientX,y:t.clientY};
+},{passive:true});
+document.addEventListener('touchend',()=>lastTouch=null);
+
+function project(x,y,z){
+  const cy=Math.cos(rotY),sy=Math.sin(rotY);
+  const cx=Math.cos(rotX),sx=Math.sin(rotX);
+  const lx=x*cy+z*sy;const lz=-x*sy+z*cy;
+  const ly=y*cx-lz*sx;const lz2=y*sx+lz*cx;
+  const fov=500*zoom;const scale=fov/(fov+lz2+400);
+  return{x:W/2+lx*scale*zoom,y:H/2-ly*scale*zoom,scale,z:lz2};
+}
+
+let currentFilter='all',hoveredNode=null;
+function setFilter(f){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase()===f.toLowerCase()||f==='all'&&b.textContent==='ALL'));
+}
+
+let t=0;
+function draw(){
+  t+=0.005;
+  rotY+=0.002;// slow auto rotate
+  ctx.clearRect(0,0,W,H);
+  
+  // Background gradient
+  const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.8);
+  bg.addColorStop(0,'#030810');bg.addColorStop(1,'#010205');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  
+  // Project all nodes
+  const projected=storyData.map(n=>{const p=project(n.x,n.y,n.z);return{...n,...p}});
+  const sorted=[...projected].sort((a,b)=>a.z-b.z);
+  
+  // Draw edges
+  edges.forEach(e=>{
+    const a=projected[e.a],b=projected[e.b];
+    if(!a||!b)return;
+    const fa=currentFilter==='all'||storyData[e.a].type===currentFilter;
+    const fb=currentFilter==='all'||storyData[e.b].type===currentFilter;
+    if(!fa&&!fb)return;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    const alpha=e.strength*(fa&&fb?0.3:0.05);
+    ctx.strokeStyle=`rgba(68,136,255,${alpha})`;
+    ctx.lineWidth=0.5;ctx.stroke();
+  });
+  
+  // Draw nodes
+  hoveredNode=null;
+  sorted.forEach(n=>{
+    const visible=currentFilter==='all'||n.type===currentFilter;
+    if(!visible){ctx.beginPath();ctx.arc(n.x,n.y,n.r*n.scale*0.5,0,Math.PI*2);ctx.fillStyle='rgba(30,40,60,0.3)';ctx.fill();return}
+    const sz=n.r*n.scale*(1+Math.sin(t*2+n.id*0.7)*0.1);
+    const dx=n.x-mx,dy=n.y-my;
+    const hover=Math.sqrt(dx*dx+dy*dy)<sz*2;
+    if(hover)hoveredNode=n;
+    // Glow
+    if(sz>3){
+      const g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,sz*4);
+      g.addColorStop(0,n.color+'40');g.addColorStop(1,'transparent');
+      ctx.beginPath();ctx.arc(n.x,n.y,sz*4,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    }
+    // Core
+    const grad=ctx.createRadialGradient(n.x-sz*0.3,n.y-sz*0.3,0,n.x,n.y,sz);
+    grad.addColorStop(0,'white');grad.addColorStop(0.4,n.color);grad.addColorStop(1,n.color+'80');
+    ctx.beginPath();ctx.arc(n.x,n.y,sz*(hover?1.4:1),0,Math.PI*2);
+    ctx.fillStyle=hover?n.color:grad;
+    ctx.shadowBlur=hover?20:0;ctx.shadowColor=n.color;ctx.fill();ctx.shadowBlur=0;
+    // Label for big nodes or hovered
+    if((sz>8||hover)&&n.r>6){
+      ctx.fillStyle=hover?'white':n.color+'cc';
+      ctx.font=`${hover?13:10}px Rajdhani,sans-serif`;
+      ctx.textAlign='center';
+      ctx.fillText(n.label,n.x,n.y-sz-6);
+    }
+  });
+  
+  // Update info panel
+  if(hoveredNode){
+    document.getElementById('ni-title').textContent=hoveredNode.label;
+    document.getElementById('ni-text').textContent=hoveredNode.info;
+    document.getElementById('s1').textContent=hoveredNode.stats.connections;
+    document.getElementById('s2').textContent=hoveredNode.stats.weight+'%';
+    document.getElementById('s3').textContent=hoveredNode.stats.chapters;
+    document.getElementById('ni-label').textContent=hoveredNode.type.toUpperCase()+' NODE';
+    document.getElementById('cursor').classList.add('hover');
+  } else {
+    document.getElementById('ni-label').textContent='HOVER A NODE TO EXPLORE';
+    document.getElementById('cursor').classList.remove('hover');
+  }
+  
+  document.getElementById('node-count').textContent=storyData.filter(n=>currentFilter==='all'||n.type===currentFilter).length;
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>

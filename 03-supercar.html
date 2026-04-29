@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INFERNO — Born on the Limit</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #040404;
+    --red: #c0000f;
+    --red-bright: #ff1122;
+    --red-glow: rgba(192,0,15,0.3);
+    --white: #f5f0ee;
+    --gray: #1a1010;
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Barlow Condensed', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Motion blur overlay */
+  .blur-overlay {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(to right, rgba(4,4,4,0.15) 0%, transparent 20%, transparent 80%, rgba(4,4,4,0.15) 100%);
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    padding: 20px 60px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 0.25em; color: var(--red-bright);
+  }
+  .nav-links { display: flex; gap: 36px; }
+  .nav-links a {
+    font-size: 12px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: rgba(245,240,238,0.55);
+    text-decoration: none; font-weight: 700; transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--red-bright); }
+
+  /* ═══ HERO ═══ */
+  .hero {
+    height: 100vh; display: flex; align-items: center;
+    overflow: hidden; position: relative;
+    background: var(--black);
+  }
+  /* Motion blur speed lines */
+  .speed-lines {
+    position: absolute; inset: 0; overflow: hidden; z-index: 1;
+  }
+  .speed-line {
+    position: absolute; height: 1px; left: -100%;
+    background: linear-gradient(to right, transparent, rgba(192,0,15,0.2), transparent);
+    animation: speedLine 0.8s ease-out infinite;
+  }
+  .speed-line:nth-child(1)  { top: 15%; width: 80%; animation-delay: 0s; }
+  .speed-line:nth-child(2)  { top: 25%; width: 60%; animation-delay: 0.15s; }
+  .speed-line:nth-child(3)  { top: 35%; width: 90%; animation-delay: 0.3s; }
+  .speed-line:nth-child(4)  { top: 45%; width: 70%; animation-delay: 0.05s; opacity: 0.7; }
+  .speed-line:nth-child(5)  { top: 55%; width: 85%; animation-delay: 0.2s; }
+  .speed-line:nth-child(6)  { top: 65%; width: 65%; animation-delay: 0.35s; }
+  .speed-line:nth-child(7)  { top: 75%; width: 75%; animation-delay: 0.1s; }
+  .speed-line:nth-child(8)  { top: 85%; width: 55%; animation-delay: 0.4s; }
+  @keyframes speedLine {
+    0% { transform: translateX(0); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translateX(220%); opacity: 0; }
+  }
+
+  /* Red glow center */
+  .hero-glow {
+    position: absolute; left: 50%; top: 55%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse at center, rgba(192,0,15,0.15), transparent);
+    filter: blur(30px);
+    animation: glowPulse 2s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%, 100% { opacity: 0.6; transform: translate(-50%,-50%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+  }
+
+  /* Supercar SVG */
+  .supercar {
+    position: absolute; bottom: 10%; left: 50%;
+    transform: translateX(-50%);
+    width: 75%; max-width: 1000px; z-index: 2;
+    animation: carLaunch 1.2s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+    opacity: 0;
+  }
+  @keyframes carLaunch {
+    0% { opacity: 0; transform: translateX(calc(-50% + 100px)) scaleX(0.95); filter: blur(8px); }
+    100% { opacity: 1; transform: translateX(-50%) scaleX(1); filter: blur(0); }
+  }
+
+  .hero-content {
+    position: relative; z-index: 10; padding-left: 80px;
+    animation: heroIn 0.8s ease-out 0.3s forwards; opacity: 0;
+  }
+  @keyframes heroIn {
+    0% { opacity:0; transform: translateX(-30px); }
+    100% { opacity:1; transform: translateX(0); }
+  }
+  .hero-eyebrow {
+    font-size: 11px; letter-spacing: 0.5em; text-transform: uppercase;
+    color: var(--red-bright); margin-bottom: 12px; font-weight: 700;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 11vw, 160px);
+    line-height: 0.85; letter-spacing: 0.05em;
+    color: var(--white);
+    text-shadow: 0 0 80px rgba(192,0,15,0.4);
+    margin-bottom: 16px;
+  }
+  .hero-sub {
+    font-size: 16px; letter-spacing: 0.25em;
+    font-style: italic; color: rgba(245,240,238,0.5);
+    margin-bottom: 40px;
+  }
+  .hero-rpm {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px; color: var(--red-bright);
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 30px var(--red-glow);
+  }
+  .hero-rpm span { font-size: 16px; letter-spacing: 0.3em; color: rgba(245,240,238,0.4); }
+
+  /* Rev counter animation */
+  .rev-bar {
+    display: flex; gap: 3px; margin-top: 16px; align-items: flex-end;
+  }
+  .rev-seg {
+    width: 6px; background: rgba(192,0,15,0.3);
+    animation: revPulse 0.4s ease-in-out infinite alternate;
+  }
+  .rev-seg:nth-child(1) { height: 8px; animation-delay: 0s; }
+  .rev-seg:nth-child(2) { height: 12px; animation-delay: 0.04s; }
+  .rev-seg:nth-child(3) { height: 16px; animation-delay: 0.08s; }
+  .rev-seg:nth-child(4) { height: 20px; animation-delay: 0.12s; }
+  .rev-seg:nth-child(5) { height: 24px; animation-delay: 0.16s; }
+  .rev-seg:nth-child(6) { height: 28px; animation-delay: 0.2s; }
+  .rev-seg:nth-child(7) { height: 24px; animation-delay: 0.24s; background: rgba(255,17,34,0.7); }
+  .rev-seg:nth-child(8) { height: 20px; animation-delay: 0.28s; background: var(--red-bright); }
+  .rev-seg:nth-child(9) { height: 16px; animation-delay: 0.32s; background: var(--red-bright); }
+  .rev-seg:nth-child(10) { height: 12px; animation-delay: 0.36s; background: rgba(255,17,34,0.5); }
+  @keyframes revPulse {
+    0% { transform: scaleY(0.8); opacity: 0.6; }
+    100% { transform: scaleY(1.2); opacity: 1; }
+  }
+
+  /* ═══ SPECS ═══ */
+  .specs {
+    padding: 100px 60px;
+    background: var(--gray);
+    position: relative; z-index: 1;
+  }
+  .specs-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 60px; border-bottom: 1px solid rgba(192,0,15,0.3); padding-bottom: 24px;
+  }
+  .specs-header h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 7vw, 96px); letter-spacing: 0.05em;
+    color: var(--white); line-height: 0.9;
+  }
+  .specs-header h2 span { color: var(--red-bright); }
+  .specs-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0; border: 1px solid rgba(192,0,15,0.15);
+  }
+  .spec-box {
+    padding: 40px 32px; border-right: 1px solid rgba(192,0,15,0.15);
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .spec-box:last-child { border-right: none; }
+  .spec-box:hover { background: rgba(192,0,15,0.05); }
+  .spec-box::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--red-bright);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s;
+  }
+  .spec-box:hover::after { transform: scaleX(1); }
+  .spec-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(44px, 6vw, 72px); color: var(--red-bright);
+    letter-spacing: 0.05em; line-height: 1;
+    text-shadow: 0 0 30px rgba(192,0,15,0.4);
+  }
+  .spec-unit { font-size: 14px; letter-spacing: 0.2em; color: rgba(245,240,238,0.4); }
+  .spec-label { font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(245,240,238,0.6); margin-top: 12px; font-weight: 700; }
+
+  /* ═══ AERODYNAMICS ═══ */
+  .aero {
+    padding: 120px 60px; background: var(--black);
+    position: relative; overflow: hidden;
+  }
+  .aero-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+  }
+  .aero h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 7vw, 100px); line-height: 0.9;
+    color: var(--white); margin-bottom: 24px; letter-spacing: 0.04em;
+  }
+  .aero h2 em { color: var(--red-bright); font-style: normal; }
+  .aero p { font-size: 16px; line-height: 1.7; color: rgba(245,240,238,0.55); letter-spacing: 0.03em; margin-bottom: 32px; }
+  .aero-stat { display: flex; gap: 40px; margin-top: 40px; }
+  .aero-stat-item { }
+  .aero-stat-item .val {
+    font-family: 'Bebas Neue', sans-serif; font-size: 48px;
+    color: var(--red-bright); letter-spacing: 0.05em;
+  }
+  .aero-stat-item .lbl { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(245,240,238,0.4); }
+
+  /* ═══ TRACK EXPERIENCE ═══ */
+  .track {
+    padding: 120px 60px; background: var(--gray);
+  }
+  .track h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 110px); text-align: center;
+    color: var(--white); letter-spacing: 0.08em; margin-bottom: 16px;
+  }
+  .track h2 span { color: var(--red-bright); }
+  .track-sub { text-align: center; font-size: 16px; font-style: italic; color: rgba(245,240,238,0.45); margin-bottom: 80px; letter-spacing: 0.1em; }
+  .track-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 2px; max-width: 1100px; margin: 0 auto;
+  }
+  .track-card {
+    padding: 48px 36px; background: rgba(192,0,15,0.04);
+    border: 1px solid rgba(192,0,15,0.12);
+    transition: all 0.3s; position: relative;
+  }
+  .track-card:hover { background: rgba(192,0,15,0.1); border-color: rgba(192,0,15,0.4); }
+  .track-card-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 80px;
+    color: rgba(192,0,15,0.1); position: absolute; top: 16px; right: 20px;
+    letter-spacing: 0.05em; line-height: 1;
+  }
+  .track-card h3 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 28px;
+    letter-spacing: 0.1em; color: var(--white); margin-bottom: 16px;
+  }
+  .track-card p { font-size: 14px; line-height: 1.7; color: rgba(245,240,238,0.5); letter-spacing: 0.03em; }
+  .track-card-bar {
+    width: 30px; height: 2px; background: var(--red-bright); margin-bottom: 20px;
+  }
+
+  /* ═══ CTA ═══ */
+  .cta {
+    min-height: 80vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: var(--black); text-align: center; padding: 80px 40px;
+    position: relative; overflow: hidden;
+  }
+  .cta-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(192,0,15,0.12), transparent);
+  }
+  .cta h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 10vw, 140px); letter-spacing: 0.08em;
+    line-height: 0.85; color: var(--white); margin-bottom: 24px;
+    position: relative;
+    text-shadow: 0 0 60px rgba(192,0,15,0.3);
+  }
+  .cta h2 em { color: var(--red-bright); font-style: normal; display: block; }
+  .cta p { font-size: 16px; font-style: italic; color: rgba(245,240,238,0.45); margin-bottom: 56px; max-width: 480px; letter-spacing: 0.08em; position: relative; }
+  .cta-btn {
+    display: inline-block; padding: 18px 64px;
+    background: var(--red-bright); color: var(--white);
+    font-family: 'Bebas Neue', sans-serif; font-size: 20px;
+    letter-spacing: 0.3em; text-decoration: none;
+    transition: all 0.3s; position: relative;
+    box-shadow: 0 0 40px rgba(192,0,15,0.4);
+  }
+  .cta-btn:hover {
+    background: #ff2233; transform: scale(1.04);
+    box-shadow: 0 0 60px rgba(255,17,34,0.6);
+  }
+
+  footer {
+    padding: 36px 60px; background: var(--black);
+    border-top: 1px solid rgba(192,0,15,0.15);
+    display: flex; justify-content: space-between;
+  }
+  footer p { font-size: 10px; letter-spacing: 0.3em; color: rgba(192,0,15,0.3); }
+
+  .fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="blur-overlay"></div>
+
+<nav>
+  <div class="nav-logo">INFERNO</div>
+  <div class="nav-links">
+    <a href="#specs">Specs</a>
+    <a href="#aero">Aero</a>
+    <a href="#track">Track</a>
+    <a href="#cta">Feel It</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="speed-lines">
+    <div class="speed-line"></div><div class="speed-line"></div>
+    <div class="speed-line"></div><div class="speed-line"></div>
+    <div class="speed-line"></div><div class="speed-line"></div>
+    <div class="speed-line"></div><div class="speed-line"></div>
+  </div>
+  <div class="hero-glow"></div>
+
+  <!-- Supercar SVG -->
+  <div class="supercar">
+    <svg viewBox="0 0 1000 280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="redGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#2a0505"/>
+          <stop offset="60%" stop-color="#160303"/>
+          <stop offset="100%" stop-color="#0a0101"/>
+        </linearGradient>
+      </defs>
+      <!-- Shadow -->
+      <ellipse cx="500" cy="268" rx="380" ry="8" fill="rgba(192,0,15,0.08)"/>
+      <!-- Low body - supercar profile -->
+      <path fill="url(#bodyGrad)" stroke="rgba(192,0,15,0.6)" stroke-width="0.8" d="M100,220 L100,205 Q120,175 200,155 L380,100 Q440,80 510,78 Q580,77 620,88 L800,145 Q870,165 900,185 L920,210 L920,240 L96,240 Z"/>
+      <!-- Aggressive roof -->
+      <path fill="rgba(192,0,15,0.05)" stroke="rgba(192,0,15,0.4)" stroke-width="0.7" d="M400,100 Q455,80 510,78 Q575,77 618,88 L680,115 L700,135 L380,135 Z"/>
+      <!-- Window -->
+      <path fill="rgba(192,0,15,0.06)" stroke="rgba(192,0,15,0.3)" stroke-width="0.5" d="M404,102 L388,132 L680,132 L660,118 Q610,90 510,82 Q465,79 404,102 Z"/>
+      <!-- Window divider -->
+      <line stroke="rgba(192,0,15,0.3)" stroke-width="0.7" x1="520" y1="79" x2="508" y2="132"/>
+      <!-- Side air intakes -->
+      <path fill="#0a0101" stroke="rgba(192,0,15,0.5)" stroke-width="0.8" d="M680,135 Q720,130 760,140 L755,165 Q715,160 680,162 Z"/>
+      <path fill="#0a0101" stroke="rgba(192,0,15,0.4)" stroke-width="0.5" d="M690,138 L690,160 M705,137 L705,161 M720,138 L720,161"/>
+      <!-- Front splitter -->
+      <path fill="#0c0202" stroke="rgba(192,0,15,0.5)" stroke-width="0.8" d="M820,185 Q880,182 920,200 L925,215 L818,215 Z"/>
+      <!-- Rear diffuser -->
+      <path fill="#0c0202" stroke="rgba(192,0,15,0.4)" stroke-width="0.6" d="M100,210 L100,240 L80,240 L75,215 Z"/>
+      <line stroke="rgba(192,0,15,0.3)" stroke-width="0.4" x1="83" y1="215" x2="84" y2="240" />
+      <line stroke="rgba(192,0,15,0.3)" stroke-width="0.4" x1="90" y1="212" x2="91" y2="240"/>
+      <!-- Headlights LED -->
+      <path fill="var(--red-bright)" filter="url(#redGlow)" d="M895,180 Q920,190 925,200 L920,205 Q910,198 892,190 Z" opacity="0.9"/>
+      <line stroke="var(--red-bright)" stroke-width="1.5" x1="880" y1="185" x2="920" y2="197" filter="url(#redGlow)" opacity="0.7"/>
+      <!-- Taillights -->
+      <path fill="var(--red-bright)" filter="url(#redGlow)" d="M100,190 L112,188 L114,210 L100,212 Z" opacity="0.8"/>
+      <!-- Side accent -->
+      <path fill="none" stroke="rgba(192,0,15,0.5)" stroke-width="1.5" d="M180,180 Q500,165 830,178"/>
+      <!-- Wheels -->
+      <circle fill="#080101" stroke="rgba(192,0,15,0.7)" stroke-width="1.5" cx="240" cy="242" r="44"/>
+      <circle fill="none" stroke="rgba(192,0,15,0.3)" stroke-width="0.7" cx="240" cy="242" r="36"/>
+      <!-- 5 spoke -->
+      <g stroke="rgba(192,0,15,0.6)" stroke-width="2">
+        <line x1="240" y1="198" x2="240" y2="226"/>
+        <line x1="278" y1="218" x2="254" y2="232"/>
+        <line x1="264" y1="258" x2="244" y2="244"/>
+        <line x1="216" y1="258" x2="236" y2="244"/>
+        <line x1="202" y1="218" x2="226" y2="232"/>
+        <line x1="240" y1="226" x2="240" y2="220"/>
+        <line x1="254" y1="232" x2="250" y2="227"/>
+        <line x1="244" y1="244" x2="246" y2="238"/>
+        <line x1="236" y1="244" x2="234" y2="238"/>
+        <line x1="226" y1="232" x2="230" y2="227"/>
+      </g>
+      <circle fill="var(--red-bright)" cx="240" cy="242" r="8" filter="url(#redGlow)"/>
+      <circle fill="#080101" stroke="rgba(192,0,15,0.7)" stroke-width="1.5" cx="760" cy="242" r="44"/>
+      <circle fill="none" stroke="rgba(192,0,15,0.3)" stroke-width="0.7" cx="760" cy="242" r="36"/>
+      <g stroke="rgba(192,0,15,0.6)" stroke-width="2">
+        <line x1="760" y1="198" x2="760" y2="226"/>
+        <line x1="798" y1="218" x2="774" y2="232"/>
+        <line x1="784" y1="258" x2="764" y2="244"/>
+        <line x1="736" y1="258" x2="756" y2="244"/>
+        <line x1="722" y1="218" x2="746" y2="232"/>
+      </g>
+      <circle fill="var(--red-bright)" cx="760" cy="242" r="8" filter="url(#redGlow)"/>
+      <!-- Brake caliper red -->
+      <path fill="var(--red-bright)" d="M250,210 Q265,208 272,215 L270,220 Q263,216 249,217 Z" opacity="0.7"/>
+      <path fill="var(--red-bright)" d="M770,210 Q785,208 792,215 L790,220 Q783,216 769,217 Z" opacity="0.7"/>
+      <!-- Arch flares -->
+      <path fill="#150202" stroke="rgba(192,0,15,0.5)" stroke-width="1" d="M192,200 Q196,190 240,190 Q284,190 288,200"/>
+      <path fill="#150202" stroke="rgba(192,0,15,0.5)" stroke-width="1" d="M712,200 Q716,190 760,190 Q804,190 808,200"/>
+      <!-- Rear wing -->
+      <rect fill="#0c0202" stroke="rgba(192,0,15,0.6)" stroke-width="0.8" x="96" y="165" width="60" height="5" rx="1"/>
+      <rect fill="#100303" stroke="rgba(192,0,15,0.4)" stroke-width="0.5" x="110" y="155" width="4" height="15"/>
+      <rect fill="#100303" stroke="rgba(192,0,15,0.4)" stroke-width="0.5" x="138" y="155" width="4" height="15"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">Twin-Turbo V10 · Born on Track</p>
+    <h1 class="hero-title">INFERNO<br>GT1</h1>
+    <p class="hero-sub">Where physics ends. Where fury begins.</p>
+    <div class="hero-rpm">8,200 <span>RPM</span></div>
+    <div class="rev-bar">
+      <div class="rev-seg"></div><div class="rev-seg"></div>
+      <div class="rev-seg"></div><div class="rev-seg"></div>
+      <div class="rev-seg"></div><div class="rev-seg"></div>
+      <div class="rev-seg"></div><div class="rev-seg"></div>
+      <div class="rev-seg"></div><div class="rev-seg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SPECS -->
+<section class="specs" id="specs">
+  <div class="specs-header fade-in">
+    <h2>PERFOR-<br><span>MANCE</span><br>SPECS</h2>
+    <p style="font-size:14px;color:rgba(245,240,238,0.4);max-width:300px;letter-spacing:0.1em;font-style:italic">Every number is a testament to obsession. Every detail, an act of aggression.</p>
+  </div>
+  <div class="specs-grid fade-in">
+    <div class="spec-box">
+      <div class="spec-num">1040</div>
+      <div class="spec-unit">HP</div>
+      <div class="spec-label">Peak Power</div>
+    </div>
+    <div class="spec-box">
+      <div class="spec-num">2.4</div>
+      <div class="spec-unit">seconds</div>
+      <div class="spec-label">0 – 100 km/h</div>
+    </div>
+    <div class="spec-box">
+      <div class="spec-num">352</div>
+      <div class="spec-unit">km/h</div>
+      <div class="spec-label">Top Speed</div>
+    </div>
+    <div class="spec-box">
+      <div class="spec-num">1,180</div>
+      <div class="spec-unit">kg</div>
+      <div class="spec-label">Dry Weight</div>
+    </div>
+  </div>
+</section>
+
+<!-- AERODYNAMICS -->
+<section class="aero" id="aero">
+  <div class="aero-inner fade-in">
+    <div>
+      <h2>AERO-<br><em>DYNAMICS</em></h2>
+      <p>700kg of downforce at 200km/h. Active aero shifts in 40 milliseconds — faster than a blink, harder than instinct.</p>
+      <p>The Inferno GT1 was engineered in the same wind tunnel as our Formula programme. Every surface has purpose. Nothing is decoration.</p>
+      <div class="aero-stat">
+        <div class="aero-stat-item">
+          <div class="val">700kg</div>
+          <div class="lbl">Downforce at 200km/h</div>
+        </div>
+        <div class="aero-stat-item">
+          <div class="val">0.31</div>
+          <div class="lbl">Drag Coefficient</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <!-- Aero diagram SVG -->
+      <svg viewBox="0 0 400 300" width="100%">
+        <defs>
+          <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="rgba(192,0,15,0.7)"/>
+          </marker>
+        </defs>
+        <!-- Car side profile simplified -->
+        <path fill="rgba(192,0,15,0.08)" stroke="rgba(192,0,15,0.5)" stroke-width="1" d="M60,180 L80,160 L140,130 L190,105 Q230,90 270,90 Q300,90 330,100 L380,130 L400,155 L400,200 L60,200 Z"/>
+        <!-- Airflow arrows top -->
+        <line stroke="rgba(192,0,15,0.5)" stroke-width="1" x1="10" y1="80" x2="70" y2="80" marker-end="url(#arrow)"/>
+        <path fill="none" stroke="rgba(192,0,15,0.4)" stroke-width="1" d="M70,80 Q160,60 240,75 Q310,88 370,120"/>
+        <line stroke="rgba(192,0,15,0.5)" stroke-width="1" x1="10" y1="95" x2="65" y2="95" marker-end="url(#arrow)"/>
+        <path fill="none" stroke="rgba(192,0,15,0.3)" stroke-width="0.8" d="M65,95 Q140,75 220,88 Q295,98 360,125"/>
+        <!-- Downforce arrows -->
+        <line stroke="rgba(192,0,15,0.6)" stroke-width="1.5" x1="200" y1="60" x2="200" y2="86" marker-end="url(#arrow)"/>
+        <line stroke="rgba(192,0,15,0.6)" stroke-width="1.5" x1="300" y1="72" x2="300" y2="97" marker-end="url(#arrow)"/>
+        <text x="200" y="52" text-anchor="middle" fill="rgba(192,0,15,0.7)" font-family="'Bebas Neue'" font-size="12" letter-spacing="2">DOWNFORCE</text>
+        <!-- Underbody arrows -->
+        <line stroke="rgba(192,0,15,0.4)" stroke-width="1" x1="90" y1="220" x2="150" y2="220" marker-end="url(#arrow)"/>
+        <line stroke="rgba(192,0,15,0.4)" stroke-width="1" x1="200" y1="218" x2="260" y2="218" marker-end="url(#arrow)"/>
+        <line stroke="rgba(192,0,15,0.4)" stroke-width="1" x1="300" y1="220" x2="360" y2="220" marker-end="url(#arrow)"/>
+        <text x="200" y="245" text-anchor="middle" fill="rgba(192,0,15,0.5)" font-family="'Bebas Neue'" font-size="11" letter-spacing="2">GROUND EFFECT</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- TRACK -->
+<section class="track" id="track">
+  <h2 class="fade-in">THE <span>TRACK</span></h2>
+  <p class="track-sub fade-in">Beyond the road. Beyond reason.</p>
+  <div class="track-grid fade-in">
+    <div class="track-card">
+      <div class="track-card-num">01</div>
+      <div class="track-card-bar"></div>
+      <h3>Track Day Programme</h3>
+      <p>Every GT1 owner receives four days at our private circuit in Tuscany with a factory development driver alongside.</p>
+    </div>
+    <div class="track-card">
+      <div class="track-card-num">02</div>
+      <div class="track-card-bar"></div>
+      <h3>Race Setup Mode</h3>
+      <p>Toggle to full Race Mode for stiffened suspension, maximum downforce, launch control, and DRS-inspired rear wing.</p>
+    </div>
+    <div class="track-card">
+      <div class="track-card-num">03</div>
+      <div class="track-card-bar"></div>
+      <h3>Telemetry Suite</h3>
+      <p>Live data overlay via the Inferno app. G-force, sector times, tyre temps, aero balance — all real-time.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="cta">
+  <div class="cta-glow"></div>
+  <h2 class="fade-in">FEEL<br><em>THE POWER</em></h2>
+  <p class="fade-in">Only 99 will be made. Each is numbered. Each is unrelenting.</p>
+  <a href="#" class="cta-btn fade-in">CLAIM YOUR NUMBER</a>
+</section>
+
+<footer>
+  <p>INFERNO AUTOMOTIVE · MARANELLO</p>
+  <p>PRIVACY · PRESS · DEALERS</p>
+</footer>
+
+<script>
+  const fades = document.querySelectorAll('.fade-in');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), i * 100);
+    });
+  }, { threshold: 0.1 });
+  fades.forEach(el => obs.observe(el));
+</script>
+</body>
+</html>

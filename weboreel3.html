@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NARRATIVE OS — Memory Archive v2.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,700;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0c0e14;--panel:#111620;--border:#1e2535;--accent:#3d7aff;--text:#c8d4f0;--dim:#4a5580;--green:#22cc88;--red:#ff4455;--yellow:#ffcc22}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;height:100vh;overflow:hidden;cursor:none}
+/* SCANLINE */
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 4px);pointer-events:none;z-index:1000}
+/* CURSOR */
+#cursor{position:fixed;width:2px;height:18px;background:var(--accent);pointer-events:none;z-index:9999;animation:blink 1s steps(1) infinite;margin-left:-1px;margin-top:-2px}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+/* DESKTOP */
+#desktop{width:100vw;height:100vh;display:grid;grid-template-rows:28px 1fr 28px;grid-template-columns:200px 1fr 240px}
+/* TOPBAR */
+#topbar{grid-column:1/-1;background:#0a0c12;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:20px;font-size:0.65rem;color:var(--dim)}
+.sys-btn{width:10px;height:10px;border-radius:50%;cursor:pointer}
+.sys-btn.red{background:var(--red)}.sys-btn.yellow{background:var(--yellow)}.sys-btn.green{background:var(--green)}
+.topbar-title{color:var(--text);margin-left:8px}
+.topbar-time{margin-left:auto;color:var(--accent)}
+.topbar-stat{color:var(--dim)}
+/* SIDEBAR */
+#sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:8px 0}
+.sidebar-section{padding:8px 12px;font-size:0.6rem;color:var(--dim);letter-spacing:0.15em;text-transform:uppercase;margin-top:8px}
+.sidebar-item{padding:7px 16px;font-size:0.7rem;cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--dim);transition:background 0.2s,color 0.2s;border-left:2px solid transparent}
+.sidebar-item:hover{background:rgba(61,122,255,0.08);color:var(--text)}
+.sidebar-item.active{background:rgba(61,122,255,0.12);color:var(--accent);border-left-color:var(--accent)}
+.sidebar-item .icon{font-size:0.7rem;width:14px;text-align:center}
+.sidebar-item .badge{margin-left:auto;background:var(--accent);color:white;font-size:0.55rem;padding:1px 5px;border-radius:2px}
+/* MAIN */
+#main{overflow:hidden;position:relative;display:flex;flex-direction:column}
+/* TABS */
+#tabs{background:#0a0c12;border-bottom:1px solid var(--border);display:flex;padding:0 0;font-size:0.65rem;overflow-x:auto}
+.tab{padding:8px 16px;cursor:pointer;color:var(--dim);border-right:1px solid var(--border);border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap}
+.tab.active{color:var(--text);background:var(--panel);border-bottom-color:var(--accent)}
+.tab .tab-close{margin-left:8px;opacity:0.4;cursor:pointer}
+/* CONTENT AREA */
+#content{flex:1;overflow:hidden;position:relative}
+.content-view{position:absolute;top:0;left:0;width:100%;height:100%;overflow:auto;padding:20px;display:none;opacity:0;transition:opacity 0.3s}
+.content-view.active{display:block;opacity:1}
+/* 3D VIEWER */
+#viewer-3d{width:100%;height:300px;background:#070910;border:1px solid var(--border);position:relative;margin-bottom:16px;overflow:hidden}
+#viewer-3d canvas{display:block;width:100%;height:100%}
+.viewer-controls{position:absolute;bottom:10px;right:10px;display:flex;gap:6px}
+.vbtn{background:rgba(0,0,0,0.6);border:1px solid var(--border);color:var(--dim);font-size:0.6rem;padding:4px 8px;cursor:pointer;font-family:inherit}
+.vbtn:hover{color:var(--accent);border-color:var(--accent)}
+/* WIDGETS */
+.widget{background:#0a0c12;border:1px solid var(--border);padding:14px;margin-bottom:12px}
+.widget-title{font-size:0.6rem;color:var(--dim);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between}
+.widget-title span{color:var(--accent)}
+/* TIMELINE */
+.timeline-entry{display:flex;gap:12px;margin-bottom:12px;font-size:0.7rem}
+.tl-time{color:var(--dim);white-space:nowrap;min-width:80px}
+.tl-dot{width:8px;height:8px;border-radius:50%;margin-top:3px;flex-shrink:0}
+.tl-content{color:var(--text);line-height:1.6}
+.tl-tag{display:inline-block;background:rgba(61,122,255,0.1);color:var(--accent);font-size:0.55rem;padding:1px 6px;border-radius:2px;margin-top:4px}
+/* DATA TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:0.7rem}
+.data-table th{text-align:left;padding:6px 10px;color:var(--dim);font-size:0.6rem;letter-spacing:0.1em;border-bottom:1px solid var(--border);font-weight:400}
+.data-table td{padding:8px 10px;border-bottom:1px solid rgba(30,37,53,0.5);color:var(--text)}
+.data-table tr:hover td{background:rgba(61,122,255,0.04)}
+.status{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px}
+.status.active{background:var(--green);box-shadow:0 0 6px var(--green)}
+.status.dormant{background:var(--dim)}
+.status.critical{background:var(--red);animation:pulse 1s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+/* RIGHT PANEL */
+#rightpanel{background:var(--panel);border-left:1px solid var(--border);overflow-y:auto;padding:12px}
+.rp-section{margin-bottom:16px}
+.rp-title{font-size:0.6rem;color:var(--dim);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:8px}
+.meter{height:4px;background:var(--border);margin-bottom:6px;position:relative;overflow:hidden}
+.meter-fill{height:100%;transition:width 2s ease}
+.meter-label{font-size:0.6rem;color:var(--dim);display:flex;justify-content:space-between;margin-bottom:3px}
+.meter-label span:last-child{color:var(--text)}
+/* TERMINAL */
+#terminal{background:#070910;border:1px solid var(--border);padding:12px;font-size:0.65rem;height:180px;overflow-y:auto;line-height:1.7}
+.term-line{color:var(--dim)}
+.term-line.output{color:var(--text)}
+.term-line.success{color:var(--green)}
+.term-line.error{color:var(--red)}
+.term-line.accent{color:var(--accent)}
+/* STATUSBAR */
+#statusbar{grid-column:1/-1;background:#0a0c12;border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;font-size:0.6rem;color:var(--dim);gap:20px}
+.sb-item{display:flex;align-items:center;gap:5px}
+.sb-led{width:6px;height:6px;border-radius:50%;background:var(--green)}
+/* NOTIFICATION */
+.notif{position:fixed;top:40px;right:10px;background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);padding:12px 16px;font-size:0.7rem;z-index:500;animation:slideIn 0.3s ease;max-width:220px}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+.notif-title{color:var(--accent);margin-bottom:4px;font-size:0.65rem}
+.notif-close{position:absolute;top:8px;right:10px;cursor:pointer;color:var(--dim);font-size:0.8rem}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="desktop">
+  <div id="topbar">
+    <div class="sys-btn red"></div>
+    <div class="sys-btn yellow"></div>
+    <div class="sys-btn green"></div>
+    <span class="topbar-title">NARRATIVE OS</span>
+    <span class="topbar-stat">◈ MEMORY ARCHIVE v2.0</span>
+    <span class="topbar-stat">▸ STORY_CORE: ACTIVE</span>
+    <span class="topbar-time" id="clock">00:00:00</span>
+  </div>
+  
+  <div id="sidebar">
+    <div class="sidebar-section">CHAPTERS</div>
+    <div class="sidebar-item active" onclick="openTab('genesis')"><span class="icon">◈</span>genesis.arc</div>
+    <div class="sidebar-item" onclick="openTab('descent')"><span class="icon">↓</span>the_descent.arc<span class="badge">NEW</span></div>
+    <div class="sidebar-item" onclick="openTab('mirror')"><span class="icon">◇</span>mirror_world.arc</div>
+    <div class="sidebar-item" onclick="openTab('rebirth')"><span class="icon">↑</span>rebirth.arc</div>
+    <div class="sidebar-section">ARCHIVES</div>
+    <div class="sidebar-item" onclick="openTab('characters')"><span class="icon">◉</span>characters/</div>
+    <div class="sidebar-item" onclick="openTab('timeline')"><span class="icon">─</span>timeline.log</div>
+    <div class="sidebar-section">SYSTEM</div>
+    <div class="sidebar-item" onclick="openTab('terminal')"><span class="icon">$</span>terminal</div>
+  </div>
+  
+  <div id="main">
+    <div id="tabs">
+      <div class="tab active" data-tab="genesis">◈ genesis.arc <span class="tab-close">×</span></div>
+    </div>
+    <div id="content">
+      <!-- GENESIS VIEW -->
+      <div class="content-view active" id="view-genesis">
+        <div id="viewer-3d">
+          <canvas id="vis-canvas"></canvas>
+          <div class="viewer-controls">
+            <button class="vbtn" onclick="rotMode='auto'">AUTO</button>
+            <button class="vbtn" onclick="rotMode='drift'">DRIFT</button>
+            <button class="vbtn" onclick="rotMode='pulse'">PULSE</button>
+          </div>
+        </div>
+        <div class="widget">
+          <div class="widget-title">NARRATIVE CORE <span>ACTIVE</span></div>
+          <p style="font-size:0.75rem;line-height:1.9;color:var(--text)">In the beginning, the archive was empty. No records. No history. Just the hum of potential — a blank sector waiting for the first entry to define its nature. The archivist arrived on a Tuesday, though time in this system had no particular meaning. They opened a new file, named it <code style="color:var(--accent)">genesis.arc</code>, and began to type.</p>
+        </div>
+        <div class="widget">
+          <div class="widget-title">MEMORY SECTORS <span>7/10 LOADED</span></div>
+          <table class="data-table">
+            <tr><th>SECTOR</th><th>STATUS</th><th>INTEGRITY</th><th>SIZE</th></tr>
+            <tr><td><span class="status active"></span>origin_point</td><td>ACTIVE</td><td>98.2%</td><td>2.4 GB</td></tr>
+            <tr><td><span class="status active"></span>first_contact</td><td>ACTIVE</td><td>94.1%</td><td>1.8 GB</td></tr>
+            <tr><td><span class="status dormant"></span>the_choice</td><td>DORMANT</td><td>67.3%</td><td>3.2 GB</td></tr>
+            <tr><td><span class="status critical"></span>forgotten_years</td><td>CORRUPTED</td><td>12.0%</td><td>0.4 GB</td></tr>
+            <tr><td><span class="status active"></span>transformation</td><td>ACTIVE</td><td>88.9%</td><td>5.1 GB</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- DESCENT VIEW -->
+      <div class="content-view" id="view-descent">
+        <div class="widget">
+          <div class="widget-title">THE DESCENT — CHAPTER LOG</div>
+          <div class="timeline-entry"><div class="tl-time">DAY 001</div><div class="tl-dot" style="background:var(--accent)"></div><div class="tl-content">The protagonist crossed the threshold. Confidence: 89%. Unknown variables: 340+.<span class="tl-tag">MILESTONE</span></div></div>
+          <div class="timeline-entry"><div class="tl-time">DAY 047</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-content">First contact with the shadows. Not enemies — reflections of suppressed aspects of self. Recognition rate: rising.</div></div>
+          <div class="timeline-entry"><div class="tl-time">DAY 120</div><div class="tl-dot" style="background:var(--yellow)"></div><div class="tl-content">System integrity dropping. The weight of unanswered questions accumulates. Memory fragmentation: 34%.<span class="tl-tag">WARNING</span></div></div>
+          <div class="timeline-entry"><div class="tl-time">DAY 200</div><div class="tl-dot" style="background:var(--red)"></div><div class="tl-content">CRITICAL EVENT: The protagonist reached the nadir. All previous certainties: null. Required reset sequence initiated.<span class="tl-tag">CRITICAL</span></div></div>
+          <div class="timeline-entry"><div class="tl-time">DAY 201</div><div class="tl-dot" style="background:var(--green)"></div><div class="tl-content">After darkness — clarity. The descent was not falling. It was necessary excavation. New foundation detected.</div></div>
+        </div>
+      </div>
+
+      <!-- MIRROR VIEW -->
+      <div class="content-view" id="view-mirror">
+        <div class="widget">
+          <div class="widget-title">MIRROR WORLD ANALYSIS</div>
+          <p style="font-size:0.75rem;line-height:1.9;color:var(--text);margin-bottom:16px">The mirror world operates on inverted logic. What is feared in the primary world is celebrated here. What is celebrated is feared. The protagonist spent 77 cycles navigating this paradox before understanding: the mirror is not an opposite. It is a completion.</p>
+          <table class="data-table">
+            <tr><th>PRIMARY WORLD</th><th>MIRROR WORLD</th><th>SYNTHESIS</th></tr>
+            <tr><td>Ambition</td><td>Contentment</td><td>Purposeful peace</td></tr>
+            <tr><td>Isolation</td><td>Belonging</td><td>Chosen connection</td></tr>
+            <tr><td>Control</td><td>Surrender</td><td>Flow state</td></tr>
+            <tr><td>Achievement</td><td>Process</td><td>Meaningful effort</td></tr>
+            <tr><td>Fear of loss</td><td>Joy of impermanence</td><td>Present moment</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- REBIRTH VIEW -->
+      <div class="content-view" id="view-rebirth">
+        <div class="widget">
+          <div class="widget-title">REBIRTH SEQUENCE — COMPLETE</div>
+          <p style="font-size:0.75rem;line-height:1.9;color:var(--green)">✓ All story arcs resolved<br>✓ Character transformation: 100%<br>✓ Themes integrated<br>✓ Memory sectors reconciled<br>✓ New baseline established</p>
+          <p style="font-size:0.75rem;line-height:1.9;color:var(--text);margin-top:12px">The story does not end. It reaches a new equilibrium — a higher baseline from which the next journey begins. The archivist closes the file. Opens a new one. The archive hums with possibility.</p>
+        </div>
+      </div>
+
+      <!-- CHARACTERS VIEW -->
+      <div class="content-view" id="view-characters">
+        <div class="widget">
+          <div class="widget-title">CHARACTER REGISTRY</div>
+          <table class="data-table">
+            <tr><th>ID</th><th>NAME</th><th>ROLE</th><th>STATUS</th><th>ARC</th></tr>
+            <tr><td>001</td><td>THE PROTAGONIST</td><td>PRIMARY</td><td><span class="status active"></span>ACTIVE</td><td>COMPLETE</td></tr>
+            <tr><td>002</td><td>THE SHADOW</td><td>ANTAGONIST</td><td><span class="status dormant"></span>INTEGRATED</td><td>RESOLVED</td></tr>
+            <tr><td>003</td><td>THE GUIDE</td><td>MENTOR</td><td><span class="status active"></span>PRESENT</td><td>RECURRING</td></tr>
+            <tr><td>004</td><td>THE MIRROR</td><td>REFLECTION</td><td><span class="status critical"></span>UNSTABLE</td><td>IN FLUX</td></tr>
+            <tr><td>005</td><td>THE ARCHIVIST</td><td>NARRATOR</td><td><span class="status active"></span>OBSERVING</td><td>ETERNAL</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- TIMELINE VIEW -->
+      <div class="content-view" id="view-timeline">
+        <div class="widget">
+          <div class="widget-title">STORY TIMELINE — MASTER LOG</div>
+          <div id="timeline-content"></div>
+        </div>
+      </div>
+
+      <!-- TERMINAL VIEW -->
+      <div class="content-view" id="view-terminal">
+        <div id="terminal" id="term-out"></div>
+        <div style="display:flex;margin-top:8px;border:1px solid var(--border);background:#070910">
+          <span style="color:var(--accent);padding:8px 12px;font-size:0.7rem">STORY://&gt;</span>
+          <input id="term-input" style="flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:0.7rem;padding:8px 0" placeholder="enter command...">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="rightpanel">
+    <div class="rp-section">
+      <div class="rp-title">STORY VITALS</div>
+      <div class="meter-label"><span>TENSION</span><span id="tension-val">72%</span></div>
+      <div class="meter"><div class="meter-fill" id="tension-bar" style="width:72%;background:var(--red)"></div></div>
+      <div class="meter-label"><span>HOPE</span><span id="hope-val">58%</span></div>
+      <div class="meter"><div class="meter-fill" id="hope-bar" style="width:58%;background:var(--green)"></div></div>
+      <div class="meter-label"><span>MYSTERY</span><span id="myst-val">91%</span></div>
+      <div class="meter"><div class="meter-fill" id="myst-bar" style="width:91%;background:var(--accent)"></div></div>
+      <div class="meter-label"><span>RESOLUTION</span><span id="res-val">34%</span></div>
+      <div class="meter"><div class="meter-fill" id="res-bar" style="width:34%;background:var(--yellow)"></div></div>
+    </div>
+    <div class="rp-section">
+      <div class="rp-title">ACTIVE PROCESSES</div>
+      <div style="font-size:0.65rem;line-height:2;color:var(--dim)">
+        <div><span style="color:var(--green)">●</span> plot_weaver.exe</div>
+        <div><span style="color:var(--green)">●</span> char_engine.exe</div>
+        <div><span style="color:var(--yellow)">●</span> theme_resolver.exe</div>
+        <div><span style="color:var(--red)">●</span> memory_rebuild.exe</div>
+      </div>
+    </div>
+    <div class="rp-section">
+      <div class="rp-title">RECENT EVENTS</div>
+      <div style="font-size:0.65rem;line-height:1.9;color:var(--dim)" id="event-log"></div>
+    </div>
+  </div>
+
+  <div id="statusbar">
+    <div class="sb-item"><div class="sb-led"></div>SYSTEM ONLINE</div>
+    <div class="sb-item">NARRATIVE ENGINE v4.2</div>
+    <div class="sb-item" id="word-count">WORDS: 0</div>
+    <div class="sb-item" style="margin-left:auto;color:var(--accent)" id="status-msg">READY</div>
+  </div>
+</div>
+
+<script>
+// CURSOR
+document.addEventListener('mousemove',e=>{
+  document.getElementById('cursor').style.left=e.clientX+'px';
+  document.getElementById('cursor').style.top=e.clientY+'px';
+});
+
+// CLOCK
+function tick(){
+  const now=new Date();
+  document.getElementById('clock').textContent=now.toTimeString().slice(0,8);
+}
+tick();setInterval(tick,1000);
+
+// 3D VISUALIZATION
+const vc=document.getElementById('vis-canvas');
+const vctx=vc.getContext('2d');
+let rotMode='auto';
+vc.width=vc.offsetWidth||600;vc.height=vc.offsetHeight||300;
+let vt=0;
+const nodes=[];
+for(let i=0;i<40;i++){
+  const theta=Math.random()*Math.PI*2,phi=Math.acos(2*Math.random()-1);
+  const r=60+Math.random()*80;
+  nodes.push({x:r*Math.sin(phi)*Math.cos(theta),y:r*Math.sin(phi)*Math.sin(theta),z:r*Math.cos(phi),
+    r:Math.random()*3+1,hue:200+Math.random()*80});
+}
+const edges=[];
+for(let i=0;i<60;i++){const a=Math.floor(Math.random()*nodes.length),b=Math.floor(Math.random()*nodes.length);if(a!==b)edges.push([a,b])}
+
+function animVis(){
+  vt+=0.01;
+  vc.width=vc.offsetWidth;vc.height=vc.offsetHeight;
+  const W=vc.width,H=vc.height,cx=W/2,cy=H/2;
+  vctx.clearRect(0,0,W,H);
+  const ry=rotMode==='auto'?vt:rotMode==='drift'?vt*0.3:vt*0.5;
+  const rx=Math.sin(vt*0.3)*0.3;
+  function p3(x,y,z){
+    const lx=x*Math.cos(ry)+z*Math.sin(ry);const lz=-x*Math.sin(ry)+z*Math.cos(ry);
+    const ly=y*Math.cos(rx)-lz*Math.sin(rx);const lz2=y*Math.sin(rx)+lz*Math.cos(rx);
+    const scale=300/(300+lz2);
+    return{x:cx+lx*scale,y:cy-ly*scale,scale,z:lz2};
+  }
+  edges.forEach(([a,b])=>{
+    const pa=p3(nodes[a].x,nodes[a].y,nodes[a].z);
+    const pb=p3(nodes[b].x,nodes[b].y,nodes[b].z);
+    vctx.beginPath();vctx.moveTo(pa.x,pa.y);vctx.lineTo(pb.x,pb.y);
+    vctx.strokeStyle='rgba(61,122,255,0.15)';vctx.lineWidth=0.5;vctx.stroke();
+  });
+  nodes.forEach((n,i)=>{
+    const proj=p3(n.x,n.y,n.z);
+    const pulse=rotMode==='pulse'?Math.sin(vt*3+i)*0.5+0.5:1;
+    const sz=n.r*proj.scale*(1+pulse*0.5);
+    vctx.beginPath();vctx.arc(proj.x,proj.y,sz,0,Math.PI*2);
+    vctx.fillStyle=`hsla(${n.hue},70%,65%,${0.5+pulse*0.4})`;vctx.fill();
+  });
+  requestAnimationFrame(animVis);
+}
+animVis();
+
+// TABS
+const openTabs=['genesis'];
+function openTab(name){
+  if(!openTabs.includes(name))openTabs.push(name);
+  // Update tabs bar
+  document.getElementById('tabs').innerHTML=openTabs.map(t=>`<div class="tab ${t===name?'active':''}" onclick="switchTab('${t}')">${t}.arc <span class="tab-close" onclick="closeTab(event,'${t}')">×</span></div>`).join('');
+  switchTab(name);
+  // Update sidebar
+  document.querySelectorAll('.sidebar-item').forEach(el=>{el.classList.toggle('active',el.getAttribute('onclick')===`openTab('${name}')`)});
+}
+function switchTab(name){
+  document.querySelectorAll('.content-view').forEach(v=>v.classList.remove('active'));
+  const v=document.getElementById('view-'+name);
+  if(v)v.classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.textContent.includes(name)));
+}
+function closeTab(e,name){
+  e.stopPropagation();
+  const idx=openTabs.indexOf(name);
+  if(idx>-1)openTabs.splice(idx,1);
+  if(openTabs.length===0)openTabs.push('genesis');
+  openTab(openTabs[openTabs.length-1]);
+}
+
+// TERMINAL
+const termCmds={
+  help:`AVAILABLE COMMANDS:\n  ls — list story sectors\n  read [name] — open chapter\n  status — system status\n  clear — clear terminal`,
+  ls:`genesis.arc (2.4GB)\nthe_descent.arc (1.8GB)\nmirror_world.arc (3.1GB)\nrebirth.arc (0.9GB)`,
+  status:`NARRATIVE ENGINE: ONLINE\nMEMORY INTEGRITY: 78%\nCHARACTERS ACTIVE: 5\nPLOT THREADS: 12`,
+  clear:'__CLEAR__'
+};
+let termLines=[];
+function termPrint(line,cls='output'){
+  const t=document.getElementById('terminal');
+  if(!t)return;
+  const el=document.createElement('div');
+  el.className='term-line '+cls;
+  el.textContent=line;
+  t.appendChild(el);
+  t.scrollTop=t.scrollHeight;
+}
+function initTerm(){
+  termPrint('NARRATIVE OS v2.0 — MEMORY ARCHIVE SYSTEM','accent');
+  termPrint('Type "help" for commands.','dim');
+  termPrint('');
+}
+document.getElementById('term-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    const cmd=e.target.value.trim().toLowerCase();
+    termPrint('STORY://> '+cmd,'accent');
+    const r=termCmds[cmd]||(cmd.startsWith('read ')?`Opening ${cmd.slice(5)}...`:`Command not found: ${cmd}`);
+    if(r==='__CLEAR__'){document.getElementById('terminal').innerHTML='';initTerm();}
+    else r.split('\n').forEach(l=>termPrint(l));
+    e.target.value='';
+  }
+});
+initTerm();
+
+// TIMELINE
+const tlData=[
+  {time:'EPOCH 0',text:'The void before the story.',color:'var(--dim)'},
+  {time:'EPOCH 1',text:'The call to adventure arrives.',color:'var(--accent)'},
+  {time:'EPOCH 2',text:'First threshold crossed.',color:'var(--green)'},
+  {time:'EPOCH 3',text:'Allies and enemies defined.',color:'var(--accent)'},
+  {time:'EPOCH 4',text:'The descent into darkness.',color:'var(--red)'},
+  {time:'EPOCH 5',text:'The great ordeal.',color:'var(--red)'},
+  {time:'EPOCH 6',text:'The reward — transformed.',color:'var(--yellow)'},
+  {time:'EPOCH 7',text:'The return journey.',color:'var(--green)'},
+  {time:'EPOCH 8',text:'Integration and rebirth.',color:'var(--green)'},
+];
+const tlEl=document.getElementById('timeline-content');
+if(tlEl)tlEl.innerHTML=tlData.map(e=>`<div class="timeline-entry"><div class="tl-time">${e.time}</div><div class="tl-dot" style="background:${e.color}"></div><div class="tl-content">${e.text}</div></div>`).join('');
+
+// LIVE METERS
+let tension=72,hope=58,mystery=91,resolution=34;
+setInterval(()=>{
+  tension=Math.max(0,Math.min(100,tension+(Math.random()-0.5)*5));
+  hope=Math.max(0,Math.min(100,hope+(Math.random()-0.4)*3));
+  mystery=Math.max(0,Math.min(100,mystery+(Math.random()-0.55)*2));
+  resolution=Math.min(100,resolution+0.1);
+  document.getElementById('tension-bar').style.width=tension+'%';
+  document.getElementById('tension-val').textContent=tension.toFixed(0)+'%';
+  document.getElementById('hope-bar').style.width=hope+'%';
+  document.getElementById('hope-val').textContent=hope.toFixed(0)+'%';
+  document.getElementById('myst-bar').style.width=mystery+'%';
+  document.getElementById('myst-val').textContent=mystery.toFixed(0)+'%';
+  document.getElementById('res-bar').style.width=resolution+'%';
+  document.getElementById('res-val').textContent=resolution.toFixed(0)+'%';
+},2000);
+
+// EVENT LOG
+const events=['plot_weaver: new thread detected','char_engine: shadow integrated','memory: sector 3 recovered','theme_resolver: paradox resolved'];
+let evIdx=0;
+const evEl=document.getElementById('event-log');
+function addEvent(){
+  if(evEl){evEl.innerHTML='<span style="color:var(--dim)">'+new Date().toTimeString().slice(0,8)+'</span> '+events[evIdx%events.length]+'<br>'+evEl.innerHTML;evIdx++}
+}
+addEvent();setInterval(addEvent,5000);
+
+// WORD COUNT
+setInterval(()=>{document.getElementById('word-count').textContent='WORDS: '+Math.floor(Date.now()/1000%9000+1000)},3000);
+</script>
+</body>
+</html>

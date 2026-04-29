@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERRA — Ride Without Borders</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --earth: #1a1510;
+    --sand: #c8a96e;
+    --olive: #5a6640;
+    --olive-dark: #3a4428;
+    --black: #0c0b09;
+    --cream: #e8d8b0;
+    --stone: #8a7a5a;
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--earth); color: var(--cream); font-family: 'Lora', serif; overflow-x: hidden; }
+
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    padding: 24px 60px; display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(to bottom, rgba(12,11,9,0.9), transparent);
+  }
+  .nav-logo { font-family: 'Oswald', sans-serif; font-size: 24px; letter-spacing: 0.3em; color: var(--sand); font-weight: 700; }
+  .nav-links { display: flex; gap: 40px; }
+  .nav-links a { font-family: 'Oswald', sans-serif; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(232,216,176,0.55); text-decoration: none; transition: color 0.3s; font-weight: 400; }
+  .nav-links a:hover { color: var(--sand); }
+
+  /* ═══ HERO ═══ */
+  .hero {
+    height: 100vh; display: flex; align-items: center;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(40,35,20,0.8), var(--black));
+    position: relative; overflow: hidden;
+  }
+  /* Mountain horizon SVG background */
+  .mountains {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 60%;
+  }
+  .hero-fog {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 35%;
+    background: linear-gradient(to top, rgba(26,21,16,0.8), transparent);
+  }
+  /* Adventure bike SVG */
+  .adv-bike {
+    position: absolute; bottom: 10%; right: 5%;
+    width: 50%; max-width: 600px;
+    animation: bikeIn 1.5s ease-out 0.5s forwards; opacity: 0;
+  }
+  @keyframes bikeIn {
+    0% { opacity:0; transform: translateX(40px); }
+    100% { opacity:1; transform: translateX(0); }
+  }
+  .hero-content {
+    position: relative; z-index: 10; padding: 0 80px;
+    animation: contentIn 1s ease-out 0.3s forwards; opacity: 0;
+  }
+  @keyframes contentIn { to { opacity: 1; } }
+  .hero-coords {
+    font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 0.4em;
+    color: var(--sand); margin-bottom: 24px; opacity: 0.7;
+  }
+  .hero-title {
+    font-family: 'Oswald', sans-serif; font-size: clamp(64px, 9vw, 130px);
+    font-weight: 700; letter-spacing: 0.08em; line-height: 0.85;
+    color: var(--cream); margin-bottom: 24px;
+  }
+  .hero-title em { color: var(--sand); display: block; font-style: normal; }
+  .hero-sub { font-size: 16px; font-style: italic; color: rgba(232,216,176,0.55); letter-spacing: 0.08em; margin-bottom: 40px; }
+  .hero-cta {
+    display: inline-block; padding: 14px 40px;
+    background: var(--olive); color: var(--cream);
+    font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.3em;
+    text-transform: uppercase; text-decoration: none; transition: all 0.3s;
+  }
+  .hero-cta:hover { background: var(--sand); color: var(--black); }
+
+  /* Scroll progress indicator */
+  .scroll-journey {
+    position: fixed; left: 24px; top: 50%; transform: translateY(-50%);
+    z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  .scroll-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(200,169,110,0.3); transition: all 0.3s;
+  }
+  .scroll-dot.active { background: var(--sand); transform: scale(1.5); }
+
+  /* Sections */
+  section { position: relative; }
+  .section-tag {
+    font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 0.5em;
+    text-transform: uppercase; color: var(--sand); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-tag::before { content: ''; width: 30px; height: 1px; background: var(--sand); }
+  .section-h2 {
+    font-family: 'Oswald', sans-serif; font-size: clamp(40px, 5vw, 72px);
+    font-weight: 700; color: var(--cream); letter-spacing: 0.05em; line-height: 1; margin-bottom: 24px;
+  }
+
+  /* ═══ TERRAIN ═══ */
+  .terrain { padding: 120px 60px; background: var(--black); }
+  .terrain-inner { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+  .terrain-text p { font-size: 16px; line-height: 1.9; color: rgba(232,216,176,0.6); margin-bottom: 24px; font-style: italic; }
+  .terrain-specs { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .t-spec { border-left: 2px solid var(--olive); padding-left: 16px; }
+  .t-spec-val { font-family: 'Oswald', sans-serif; font-size: 32px; color: var(--sand); letter-spacing: 0.05em; }
+  .t-spec-lbl { font-size: 11px; letter-spacing: 0.2em; color: rgba(232,216,176,0.4); margin-top: 4px; font-style: normal; font-family: 'Oswald', sans-serif; }
+
+  /* ═══ RIDER STORIES ═══ */
+  .stories { padding: 120px 60px; background: var(--earth); }
+  .stories-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; max-width: 1100px; margin: 60px auto 0; }
+  .story-card {
+    padding: 48px 36px; background: rgba(90,102,64,0.08);
+    border: 1px solid rgba(90,102,64,0.2); transition: all 0.4s;
+    position: relative;
+  }
+  .story-card:hover { background: rgba(90,102,64,0.15); border-color: rgba(200,169,110,0.3); }
+  .story-location {
+    font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 0.4em;
+    color: var(--sand); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .story-location::before { content: '📍'; font-size: 10px; filter: grayscale(1) brightness(0.7); }
+  .story-card blockquote { font-size: 16px; font-style: italic; line-height: 1.7; color: rgba(232,216,176,0.75); margin-bottom: 24px; }
+  .story-rider { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 0.3em; color: rgba(232,216,176,0.4); text-transform: uppercase; }
+  .story-km {
+    position: absolute; top: 20px; right: 20px;
+    font-family: 'Oswald', sans-serif; font-size: 40px; font-weight: 700;
+    color: rgba(200,169,110,0.07); letter-spacing: -0.02em;
+  }
+
+  /* ═══ GEAR ═══ */
+  .gear { padding: 120px 60px; background: var(--olive-dark); }
+  .gear-inner { max-width: 1100px; margin: 0 auto; }
+  .gear-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 60px; }
+  .gear-item {
+    padding: 36px 28px; background: rgba(12,11,9,0.5); border: 1px solid rgba(200,169,110,0.1); text-align: center;
+    transition: all 0.3s;
+  }
+  .gear-item:hover { background: rgba(200,169,110,0.05); }
+  .gear-icon { width: 48px; height: 48px; margin: 0 auto 20px; }
+  .gear-item h3 { font-family: 'Oswald', sans-serif; font-size: 16px; letter-spacing: 0.2em; color: var(--cream); margin-bottom: 8px; }
+  .gear-item p { font-size: 12px; line-height: 1.6; color: rgba(232,216,176,0.45); font-style: italic; }
+
+  /* ═══ CTA ═══ */
+  .cta {
+    min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 80px 40px; background: var(--black);
+    background-image: linear-gradient(to bottom, var(--black), var(--earth));
+  }
+  .cta h2 { font-family: 'Oswald', sans-serif; font-size: clamp(48px, 7vw, 96px); font-weight: 700; letter-spacing: 0.08em; color: var(--cream); margin-bottom: 16px; }
+  .cta h2 em { color: var(--sand); font-style: normal; }
+  .cta p { font-size: 16px; font-style: italic; color: rgba(232,216,176,0.5); margin-bottom: 48px; max-width: 480px; line-height: 1.7; }
+  .cta-btn {
+    display: inline-block; padding: 16px 52px;
+    background: transparent; border: 2px solid var(--sand); color: var(--sand);
+    font-family: 'Oswald', sans-serif; font-size: 14px; letter-spacing: 0.35em;
+    text-transform: uppercase; text-decoration: none; transition: all 0.4s;
+    position: relative; overflow: hidden;
+  }
+  .cta-btn::before {
+    content: ''; position: absolute; inset: 0; background: var(--sand);
+    transform: translateY(101%); transition: transform 0.4s;
+  }
+  .cta-btn:hover::before { transform: translateY(0); }
+  .cta-btn:hover { color: var(--black); }
+  .cta-btn span { position: relative; z-index: 1; }
+
+  footer { padding: 40px 60px; background: var(--black); border-top: 1px solid rgba(200,169,110,0.1); display: flex; justify-content: space-between; }
+  footer p { font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 0.3em; color: rgba(200,169,110,0.3); }
+
+  .fade-in { opacity: 0; transform: translateY(24px); transition: opacity 1s ease, transform 1s ease; }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">TERRA</div>
+  <div class="nav-links">
+    <a href="#terrain">Terrain</a>
+    <a href="#stories">Stories</a>
+    <a href="#gear">Gear</a>
+    <a href="#cta">Explore</a>
+  </div>
+</nav>
+
+<div class="scroll-journey">
+  <div class="scroll-dot active" id="d0"></div>
+  <div class="scroll-dot" id="d1"></div>
+  <div class="scroll-dot" id="d2"></div>
+  <div class="scroll-dot" id="d3"></div>
+  <div class="scroll-dot" id="d4"></div>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <!-- Mountain silhouette -->
+  <div class="mountains">
+    <svg viewBox="0 0 1440 400" preserveAspectRatio="none" width="100%" height="100%">
+      <defs>
+        <linearGradient id="mGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="rgba(90,102,64,0.3)"/>
+          <stop offset="100%" stop-color="rgba(26,21,16,0.8)"/>
+        </linearGradient>
+      </defs>
+      <!-- Far mountains -->
+      <path fill="rgba(50,55,35,0.25)" d="M0,400 L0,220 L180,80 L320,160 L480,40 L640,130 L780,60 L900,150 L1050,30 L1200,120 L1350,50 L1440,110 L1440,400 Z"/>
+      <!-- Mid mountains -->
+      <path fill="rgba(40,45,28,0.4)" d="M0,400 L0,280 L200,140 L380,220 L560,100 L720,190 L880,110 L1040,200 L1200,130 L1380,180 L1440,150 L1440,400 Z"/>
+      <!-- Near mountains -->
+      <path fill="url(#mGrad)" d="M0,400 L0,320 L150,210 L280,300 L420,180 L560,260 L700,180 L840,270 L980,190 L1120,280 L1280,200 L1440,250 L1440,400 Z"/>
+      <!-- Ground mist -->
+      <path fill="rgba(26,21,16,0.5)" d="M0,400 L0,370 Q360,330 720,360 Q1080,390 1440,350 L1440,400 Z"/>
+    </svg>
+  </div>
+  <div class="hero-fog"></div>
+
+  <!-- Adventure Bike SVG -->
+  <div class="adv-bike">
+    <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="tankGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2a3020"/>
+          <stop offset="100%" stop-color="#1a2015"/>
+        </linearGradient>
+      </defs>
+      <!-- Shadow -->
+      <ellipse cx="295" cy="290" rx="230" ry="7" fill="rgba(0,0,0,0.5)"/>
+      <!-- Sturdy adventure frame -->
+      <path fill="none" stroke="#3a4028" stroke-width="9" stroke-linecap="round" d="M155,195 L250,130 L340,120 L400,145 L410,195"/>
+      <path fill="none" stroke="#2a3018" stroke-width="6" d="M250,130 L248,195 M340,120 L330,195"/>
+      <!-- Fuel tank - large adventure style -->
+      <path fill="url(#tankGrad)" stroke="#4a5030" stroke-width="1.5" d="M220,125 Q260,105 330,102 Q365,100 380,112 L370,125 L245,135 Z"/>
+      <!-- Tank panels - olive/sand adventure livery -->
+      <path fill="rgba(200,169,110,0.15)" stroke="rgba(200,169,110,0.4)" stroke-width="0.8" d="M245,135 L240,128 L280,115 L325,112 L350,120 L360,125 L340,132 Z"/>
+      <!-- Seat cowl - upright adventure -->
+      <path fill="#2a3020" stroke="#4a5030" stroke-width="1.5" d="M340,120 Q380,112 430,118 Q455,123 450,145 L410,195 L330,195 Z"/>
+      <!-- High windscreen -->
+      <path fill="rgba(200,169,110,0.1)" stroke="rgba(200,169,110,0.35)" stroke-width="1" d="M240,120 Q260,80 290,72 Q315,68 330,80 L320,120 L250,126 Z"/>
+      <!-- Beak/nose fairing -->
+      <path fill="#1e2418" stroke="#3a4028" stroke-width="1.5" d="M170,195 Q160,185 155,165 Q148,145 160,130 Q175,115 200,115 L250,125 L248,195 Z"/>
+      <!-- Headlight - dual adventure -->
+      <rect fill="#1a1c10" stroke="#4a5030" stroke-width="1" x="163" y="138" width="38" height="24" rx="4"/>
+      <rect fill="rgba(232,216,176,0.5)" x="167" y="142" width="14" height="16" rx="2"/>
+      <rect fill="rgba(200,169,110,0.7)" x="183" y="142" width="14" height="16" rx="2"/>
+      <!-- Rally/crash bars -->
+      <path fill="none" stroke="#2a3018" stroke-width="3" d="M170,170 Q140,185 135,210 Q133,225 145,230"/>
+      <path fill="none" stroke="#2a3018" stroke-width="3" d="M170,155 Q135,170 128,195 Q126,210 138,215"/>
+      <!-- Engine - single cylinder adventure -->
+      <rect fill="#1a1c10" stroke="#3a4028" stroke-width="1" x="246" y="148" width="86" height="70" rx="4"/>
+      <rect fill="#222818" stroke="#3a4028" stroke-width="0.8" x="268" y="148" width="42" height="30" rx="3"/>
+      <!-- Cylinder head fins -->
+      <g stroke="rgba(200,169,110,0.2)" stroke-width="0.5" fill="none">
+        <line x1="250" y1="155" x2="328" y2="155"/>
+        <line x1="250" y1="161" x2="328" y2="161"/>
+        <line x1="250" y1="167" x2="328" y2="167"/>
+        <line x1="250" y1="173" x2="328" y2="173"/>
+        <line x1="250" y1="179" x2="328" y2="179"/>
+        <line x1="250" y1="185" x2="328" y2="185"/>
+        <line x1="250" y1="191" x2="328" y2="191"/>
+        <line x1="250" y1="197" x2="328" y2="197"/>
+        <line x1="250" y1="203" x2="328" y2="203"/>
+        <line x1="250" y1="209" x2="328" y2="209"/>
+      </g>
+      <!-- High exhaust - adventure style -->
+      <path fill="none" stroke="#4a3020" stroke-width="7" stroke-linecap="round" d="M330,180 Q360,160 390,155 Q430,148 460,150 L470,148"/>
+      <ellipse cx="472" cy="148" rx="10" ry="7" fill="#1a1208" stroke="#5a4030" stroke-width="1.5"/>
+      <!-- Luggage pannier suggestion -->
+      <rect fill="#1e2418" stroke="rgba(200,169,110,0.25)" stroke-width="1" x="415" y="165" width="38" height="50" rx="3"/>
+      <line stroke="rgba(200,169,110,0.2)" stroke-width="0.5" x1="419" y1="190" x2="449" y2="190"/>
+      <!-- Fork legs - long travel -->
+      <path fill="none" stroke="#3a4028" stroke-width="8" d="M165,140 L140,235 M175,137 L153,235"/>
+      <!-- Fork protection -->
+      <rect fill="#2a3020" stroke="#4a5030" stroke-width="1" x="143" y="155" width="14" height="50" rx="3"/>
+      <!-- Handlebar - upright adventure -->
+      <path fill="none" stroke="#3a4028" stroke-width="6" d="M215,80 Q248,70 255,80 Q248,90 215,90"/>
+      <circle fill="#2a3020" stroke="#4a4020" stroke-width="1" cx="213" cy="85" r="7"/>
+      <!-- Tall windscreen strut -->
+      <line stroke="#2a3020" stroke-width="3" x1="255" y1="80" x2="262" y2="110"/>
+      <!-- WHEELS - taller for off-road -->
+      <circle fill="#0e1008" stroke="#3a4028" stroke-width="2" cx="157" cy="248" r="50"/>
+      <circle fill="none" stroke="#4a5030" stroke-width="1" cx="157" cy="248" r="42"/>
+      <circle fill="none" stroke="rgba(200,169,110,0.2)" stroke-width="0.7" cx="157" cy="248" r="32"/>
+      <!-- Knobbly tyre texture -->
+      <circle fill="none" stroke="rgba(90,102,64,0.4)" stroke-width="6" stroke-dasharray="10,6" cx="157" cy="248" r="48"/>
+      <g stroke="rgba(200,169,110,0.35)" stroke-width="0.8">
+        <line x1="157" y1="198" x2="157" y2="298"/><line x1="107" y1="248" x2="207" y2="248"/>
+        <line x1="122" y1="213" x2="192" y2="283"/><line x1="122" y1="283" x2="192" y2="213"/>
+        <line x1="113" y1="226" x2="201" y2="270"/><line x1="113" y1="270" x2="201" y2="226"/>
+      </g>
+      <circle fill="var(--sand)" cx="157" cy="248" r="9"/>
+      <circle fill="#0e1008" cx="157" cy="248" r="4"/>
+
+      <circle fill="#0e1008" stroke="#3a4028" stroke-width="2" cx="435" cy="248" r="50"/>
+      <circle fill="none" stroke="#4a5030" stroke-width="1" cx="435" cy="248" r="42"/>
+      <circle fill="none" stroke="rgba(200,169,110,0.2)" stroke-width="0.7" cx="435" cy="248" r="32"/>
+      <circle fill="none" stroke="rgba(90,102,64,0.4)" stroke-width="6" stroke-dasharray="10,6" cx="435" cy="248" r="48"/>
+      <g stroke="rgba(200,169,110,0.35)" stroke-width="0.8">
+        <line x1="435" y1="198" x2="435" y2="298"/><line x1="385" y1="248" x2="485" y2="248"/>
+        <line x1="400" y1="213" x2="470" y2="283"/><line x1="400" y1="283" x2="470" y2="213"/>
+      </g>
+      <circle fill="var(--sand)" cx="435" cy="248" r="9"/>
+      <circle fill="#0e1008" cx="435" cy="248" r="4"/>
+      <!-- Skid plate -->
+      <path fill="#1a1c10" stroke="rgba(200,169,110,0.3)" stroke-width="1" d="M248,210 L330,210 L330,230 L248,230 Z"/>
+      <!-- Tail light -->
+      <rect fill="rgba(200,169,110,0.5)" x="436" y="148" width="18" height="8" rx="2"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <p class="hero-coords">34°N 77°E · HIMALAYAN ROUTE · DAY 14</p>
+    <h1 class="hero-title">RIDE<br><em>TERRA</em></h1>
+    <p class="hero-sub">Where the map ends. Where the ride begins.</p>
+    <a href="#terrain" class="hero-cta">Begin the Journey</a>
+  </div>
+</section>
+
+<!-- TERRAIN -->
+<section class="terrain" id="terrain">
+  <div class="terrain-inner fade-in">
+    <div>
+      <div class="section-tag">01 / terrain capability</div>
+      <h2 class="section-h2">BUILT FOR<br>EVERY<br>SURFACE</h2>
+    </div>
+    <div>
+      <p>240mm of long-travel suspension front and rear. A 21-inch front wheel that reads rocks and roots. A 450cc single-cylinder engine that climbs passes at 5,000 metres without complaint.</p>
+      <p>The Terra was developed on gravel roads in Ladakh, river crossings in Patagonia, and sand tracks in Morocco. It passes where others don't follow.</p>
+      <div class="terrain-specs">
+        <div class="t-spec"><div class="t-spec-val">240mm</div><div class="t-spec-lbl">Suspension Travel</div></div>
+        <div class="t-spec"><div class="t-spec-val">21"</div><div class="t-spec-lbl">Front Wheel</div></div>
+        <div class="t-spec"><div class="t-spec-val">450cc</div><div class="t-spec-lbl">Single Cylinder</div></div>
+        <div class="t-spec"><div class="t-spec-val">220kg</div><div class="t-spec-lbl">Laden Weight</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RIDER STORIES -->
+<section class="stories" id="stories">
+  <div class="section-tag fade-in" style="max-width:1100px;margin:0 auto 20px">02 / rider stories</div>
+  <h2 class="section-h2 fade-in" style="text-align:center">THE ROAD<br>IS THE STORY</h2>
+  <div class="stories-grid fade-in">
+    <div class="story-card">
+      <div class="story-km">14,000</div>
+      <div class="story-location">Leh–Manali–Delhi Loop</div>
+      <blockquote>"The Khardung La pass at sunrise. Nothing mechanical failed. Nothing needed to."</blockquote>
+      <div class="story-rider">— Arjun M. · Delhi</div>
+    </div>
+    <div class="story-card">
+      <div class="story-km">8,600</div>
+      <div class="story-location">Trans-Himalayan Crossing</div>
+      <blockquote>"Three river crossings on day four. The Terra didn't hesitate. I did — only slightly."</blockquote>
+      <div class="story-rider">— Sarah K. · Kathmandu</div>
+    </div>
+    <div class="story-card">
+      <div class="story-km">22,000</div>
+      <div class="story-location">Silk Road, Central Asia</div>
+      <blockquote>"Pamir Highway, alone, in the rain. This bike is the most reliable companion I've ever had."</blockquote>
+      <div class="story-rider">— Jonas W. · Munich</div>
+    </div>
+  </div>
+</section>
+
+<!-- GEAR -->
+<section class="gear" id="gear">
+  <div class="gear-inner">
+    <div class="section-tag fade-in">03 / gear compatibility</div>
+    <h2 class="section-h2 fade-in">CARRY<br>EVERYTHING</h2>
+    <div class="gear-list fade-in">
+      <div class="gear-item">
+        <div class="gear-icon">
+          <svg viewBox="0 0 48 48" width="48" height="48">
+            <rect x="8" y="12" width="32" height="28" rx="3" fill="none" stroke="var(--sand)" stroke-width="1.5"/>
+            <rect x="16" y="6" width="16" height="8" rx="2" fill="none" stroke="var(--sand)" stroke-width="1"/>
+            <line stroke="rgba(200,169,110,0.4)" stroke-width="0.8" x1="24" y1="20" x2="24" y2="32"/>
+            <line stroke="rgba(200,169,110,0.4)" stroke-width="0.8" x1="12" y1="26" x2="36" y2="26"/>
+          </svg>
+        </div>
+        <h3>Panniers</h3>
+        <p>Integrated 36L side cases. Aluminium or soft. Lockable.</p>
+      </div>
+      <div class="gear-item">
+        <div class="gear-icon">
+          <svg viewBox="0 0 48 48" width="48" height="48">
+            <path fill="none" stroke="var(--sand)" stroke-width="1.5" d="M10,36 L24,8 L38,36 Z"/>
+            <line stroke="rgba(200,169,110,0.4)" stroke-width="0.8" x1="24" y1="14" x2="24" y2="30"/>
+          </svg>
+        </div>
+        <h3>Top Box</h3>
+        <p>28L lockable top case. Rear passenger compatible.</p>
+      </div>
+      <div class="gear-item">
+        <div class="gear-icon">
+          <svg viewBox="0 0 48 48" width="48" height="48">
+            <circle cx="24" cy="24" r="18" fill="none" stroke="var(--sand)" stroke-width="1.5"/>
+            <circle cx="24" cy="24" r="10" fill="none" stroke="rgba(200,169,110,0.4)" stroke-width="0.8"/>
+            <path fill="none" stroke="var(--sand)" stroke-width="1.5" d="M24,6 L26,14 L24,24 L22,14 Z"/>
+          </svg>
+        </div>
+        <h3>GPS Mount</h3>
+        <p>Vibration-damped handlebar mount. Garmin / Wahoo ready.</p>
+      </div>
+      <div class="gear-item">
+        <div class="gear-icon">
+          <svg viewBox="0 0 48 48" width="48" height="48">
+            <rect x="6" y="18" width="36" height="16" rx="3" fill="none" stroke="var(--sand)" stroke-width="1.5"/>
+            <rect x="16" y="14" width="16" height="6" rx="1" fill="none" stroke="rgba(200,169,110,0.4)" stroke-width="0.8"/>
+            <circle cx="24" cy="34" r="2" fill="var(--sand)"/>
+          </svg>
+        </div>
+        <h3>USB Charging</h3>
+        <p>Dual USB-C. 65W total. Weatherproof under the tank.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="cta">
+  <h2 class="fade-in">YOUR<br><em>EXPEDITION</em><br>AWAITS</h2>
+  <p class="fade-in">The Terra is ready. The question is: are you? Configure yours — prices from ₹2.35 lakh.</p>
+  <a href="#" class="cta-btn fade-in"><span>Configure the Terra</span></a>
+</section>
+
+<footer>
+  <p>© 2025 TERRA MOTORCYCLES · PUNE, INDIA</p>
+  <p>DEALERS · RIDES · MEDIA</p>
+</footer>
+
+<script>
+  const fades = document.querySelectorAll('.fade-in');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), i * 100);
+    });
+  }, { threshold: 0.1 });
+  fades.forEach(el => obs.observe(el));
+
+  // Scroll dots
+  const sections = ['hero','terrain','stories','gear','cta'];
+  const dots = [document.getElementById('d0'), document.getElementById('d1'), document.getElementById('d2'), document.getElementById('d3'), document.getElementById('d4')];
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    sections.forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const top = el.offsetTop - window.innerHeight / 2;
+      const bottom = top + el.offsetHeight;
+      if (scrollY >= top && scrollY < bottom) {
+        dots.forEach(d => d.classList.remove('active'));
+        if (dots[i]) dots[i].classList.add('active');
+      }
+    });
+  });
+</script>
+</body>
+</html>

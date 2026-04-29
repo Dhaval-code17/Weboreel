@@ -1,0 +1,801 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ferrari — Born From Fire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Bebas+Neue&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --red:#CC0000;
+  --red-bright:#FF2200;
+  --gold:#C8A96E;
+  --white:#F5F0E8;
+  --black:#080808;
+  --gray:#1A1A1A;
+  --gray2:#2A2A2A;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--black);
+  color:var(--white);
+  font-family:'Inter',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* CURSOR */
+#cursor{
+  position:fixed;width:10px;height:10px;background:var(--red);
+  border-radius:50%;pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s;
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;border:1px solid rgba(204,0,0,0.5);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);transition:all .12s ease;
+}
+body:has(a:hover) #cursor,body:has(button:hover) #cursor{width:20px;height:20px;background:var(--gold)}
+body:has(a:hover) #cursor-ring,body:has(button:hover) #cursor-ring{width:50px;height:50px;border-color:var(--gold)}
+
+/* PRELOADER */
+#preloader{
+  position:fixed;inset:0;background:var(--black);z-index:9000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .8s ease;
+}
+#preloader.done{opacity:0;pointer-events:none}
+.pre-logo{
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(60px,12vw,120px);
+  color:var(--red);letter-spacing:0.05em;
+  animation:revealText 1s ease forwards;
+}
+.pre-tagline{
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(14px,2vw,22px);color:var(--gold);margin-top:-8px;
+  letter-spacing:0.3em;
+}
+.pre-line{
+  width:0;height:1px;background:var(--red);margin-top:40px;
+  animation:growLine 1.5s .5s ease forwards;
+}
+@keyframes revealText{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes growLine{to{width:200px}}
+
+/* SCROLL PROGRESS */
+#progress{
+  position:fixed;top:0;left:0;height:2px;
+  background:linear-gradient(90deg,var(--red),var(--gold));
+  z-index:8000;transition:width .05s linear;
+}
+
+/* NAVBAR */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:24px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  transition:background .4s,padding .3s,backdrop-filter .4s;
+}
+nav.scrolled{
+  background:rgba(8,8,8,0.92);
+  backdrop-filter:blur(20px);
+  padding:16px 48px;
+  border-bottom:1px solid rgba(204,0,0,0.2);
+}
+.nav-logo{
+  font-family:'Bebas Neue',sans-serif;font-size:28px;
+  color:var(--red);letter-spacing:0.08em;
+}
+.nav-links{display:flex;gap:40px;list-style:none}
+.nav-links a{
+  font-size:12px;letter-spacing:0.2em;text-transform:uppercase;
+  color:rgba(245,240,232,0.6);text-decoration:none;
+  transition:color .3s;
+}
+.nav-links a:hover{color:var(--gold)}
+.nav-cta{
+  font-size:11px;letter-spacing:0.2em;text-transform:uppercase;
+  padding:10px 24px;border:1px solid var(--red);
+  background:transparent;color:var(--red);cursor:none;
+  transition:all .3s;
+}
+.nav-cta:hover{background:var(--red);color:var(--white)}
+
+/* SECTIONS */
+section{position:relative;overflow:hidden}
+
+/* HERO */
+#hero{
+  height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+}
+.hero-bg{
+  position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(204,0,0,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 50%, rgba(200,169,110,0.04) 0%, transparent 80%),
+    var(--black);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(204,0,0,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(204,0,0,0.04) 1px, transparent 1px);
+  background-size:60px 60px;
+  animation:gridPulse 8s ease-in-out infinite;
+}
+@keyframes gridPulse{0%,100%{opacity:0.4}50%{opacity:0.8}}
+.hero-content{position:relative;z-index:1}
+.hero-eyebrow{
+  font-size:11px;letter-spacing:0.4em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:24px;
+  opacity:0;transform:translateY(20px);
+  transition:all .8s ease;
+}
+.hero-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(80px,18vw,220px);
+  line-height:0.85;
+  letter-spacing:0.02em;
+  color:var(--white);
+  opacity:0;transform:translateY(40px);
+  transition:all 1s .2s ease;
+}
+.hero-title span{color:var(--red)}
+.hero-subtitle{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(18px,3vw,34px);
+  font-style:italic;color:var(--gold);
+  margin-top:16px;letter-spacing:0.1em;
+  opacity:0;transform:translateY(20px);
+  transition:all .8s .5s ease;
+}
+.hero-scroll{
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:fadeIn 1s 2s ease forwards;
+}
+.hero-scroll span{font-size:10px;letter-spacing:0.3em;color:rgba(245,240,232,0.4);text-transform:uppercase}
+.scroll-line{width:1px;height:50px;background:linear-gradient(to bottom,var(--red),transparent);animation:scrollAnim 1.5s ease-in-out infinite}
+@keyframes scrollAnim{0%{opacity:0;transform:scaleY(0);transform-origin:top}50%{opacity:1}100%{opacity:0;transform:scaleY(1);transform-origin:bottom}}
+@keyframes fadeIn{to{opacity:1}}
+
+.loaded .hero-eyebrow,.loaded .hero-title,.loaded .hero-subtitle{opacity:1;transform:translateY(0)}
+
+/* CAR VISUAL */
+.ferrari-silhouette{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(800px,90vw);
+  opacity:0.12;z-index:0;
+  animation:carFloat 6s ease-in-out infinite;
+}
+@keyframes carFloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-10px)}}
+
+/* STORY SECTIONS COMMON */
+.story-section{
+  min-height:100vh;
+  display:flex;align-items:center;
+  padding:120px clamp(24px,6vw,120px);
+}
+.section-number{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(100px,20vw,240px);
+  color:rgba(204,0,0,0.06);
+  position:absolute;right:-20px;top:-40px;
+  line-height:1;letter-spacing:-0.02em;
+  pointer-events:none;
+}
+.section-tag{
+  font-size:10px;letter-spacing:0.4em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:16px;display:block;
+}
+.section-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(48px,8vw,100px);
+  line-height:0.9;letter-spacing:0.02em;
+  margin-bottom:24px;
+}
+.section-body{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(18px,2.2vw,26px);
+  line-height:1.7;color:rgba(245,240,232,0.7);
+  max-width:600px;
+}
+
+/* PROBLEM SECTION */
+#problem{background:var(--black)}
+.problem-inner{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.problem-stat{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(60px,12vw,140px);
+  color:var(--red);line-height:0.85;
+}
+.problem-stat-label{font-size:14px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(245,240,232,0.4);margin-top:8px}
+
+/* SOLUTION */
+#solution{
+  background:linear-gradient(135deg,#0d0000 0%,#1a0000 50%,#0d0000 100%);
+  border-top:1px solid rgba(204,0,0,0.2);
+  border-bottom:1px solid rgba(204,0,0,0.2);
+}
+.solution-inner{max-width:1400px;margin:0 auto;text-align:center}
+.solution-inner .section-title{font-size:clamp(60px,12vw,160px);color:var(--red)}
+.solution-line{
+  width:1px;height:80px;background:linear-gradient(var(--red),transparent);
+  margin:32px auto;
+}
+
+/* FEATURES */
+#features{background:var(--gray)}
+.features-inner{max-width:1400px;margin:0 auto;width:100%}
+.features-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:2px;margin-top:60px;
+}
+.feature-card{
+  background:var(--gray2);padding:40px 32px;
+  border:1px solid rgba(204,0,0,0.08);
+  position:relative;overflow:hidden;
+  transform:translateY(60px);opacity:0;
+  transition:transform .6s ease,opacity .6s ease,border-color .3s;
+}
+.feature-card.visible{transform:translateY(0);opacity:1}
+.feature-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:2px;background:linear-gradient(90deg,var(--red),var(--gold));
+  transform:scaleX(0);transform-origin:left;transition:transform .4s ease;
+}
+.feature-card:hover::before{transform:scaleX(1)}
+.feature-card:hover{border-color:rgba(204,0,0,0.3)}
+.feature-icon{font-size:32px;margin-bottom:20px}
+.feature-title{
+  font-family:'Bebas Neue',sans-serif;font-size:28px;
+  letter-spacing:0.05em;margin-bottom:12px;
+}
+.feature-desc{font-size:14px;line-height:1.7;color:rgba(245,240,232,0.55)}
+
+/* SPECS HORIZONTAL STRIP */
+#specs{
+  background:var(--black);
+  overflow-x:auto;padding:0;min-height:auto;
+}
+.specs-inner{
+  display:flex;min-width:max-content;
+  border-top:1px solid rgba(204,0,0,0.2);
+  border-bottom:1px solid rgba(204,0,0,0.2);
+}
+.spec-item{
+  padding:60px 60px;text-align:center;
+  border-right:1px solid rgba(204,0,0,0.1);
+  flex:0 0 auto;
+}
+.spec-num{
+  font-family:'Bebas Neue',sans-serif;font-size:72px;
+  color:var(--red);line-height:1;
+}
+.spec-unit{font-size:14px;color:var(--gold);letter-spacing:0.2em}
+.spec-label{font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:rgba(245,240,232,0.4);margin-top:8px}
+
+/* TIMELINE / HOW IT WORKS */
+#how{background:linear-gradient(to bottom,var(--gray),var(--black))}
+.how-inner{max-width:900px;margin:0 auto;width:100%}
+.timeline{margin-top:60px;position:relative}
+.timeline::before{
+  content:'';position:absolute;left:30px;top:0;bottom:0;
+  width:1px;background:linear-gradient(to bottom,var(--red),transparent);
+}
+.timeline-item{
+  display:flex;gap:40px;margin-bottom:60px;
+  transform:translateX(-30px);opacity:0;transition:all .7s ease;
+}
+.timeline-item.visible{transform:translateX(0);opacity:1}
+.timeline-dot{
+  width:60px;height:60px;border-radius:50%;
+  background:var(--gray2);border:1px solid var(--red);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--red);
+  flex-shrink:0;position:relative;z-index:1;
+}
+.timeline-content h3{
+  font-family:'Bebas Neue',sans-serif;font-size:32px;
+  letter-spacing:0.05em;margin-bottom:8px;
+}
+.timeline-content p{font-size:15px;line-height:1.7;color:rgba(245,240,232,0.6)}
+
+/* BENEFITS / EXPERIENCE */
+#benefits{background:var(--black)}
+.benefits-inner{max-width:1400px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.benefit-list{margin-top:40px}
+.benefit-item{
+  padding:24px 0;border-bottom:1px solid rgba(245,240,232,0.06);
+  display:flex;align-items:flex-start;gap:20px;
+  transform:translateX(-20px);opacity:0;transition:all .5s ease;
+}
+.benefit-item.visible{transform:translateX(0);opacity:1}
+.benefit-num{
+  font-family:'Bebas Neue',sans-serif;font-size:14px;
+  color:var(--red);letter-spacing:0.1em;flex-shrink:0;padding-top:3px;
+}
+.benefit-text h4{font-size:16px;font-weight:500;margin-bottom:4px}
+.benefit-text p{font-size:13px;color:rgba(245,240,232,0.5);line-height:1.6}
+.benefit-visual{
+  position:relative;display:flex;align-items:center;justify-content:center;
+}
+.rpm-gauge{position:relative;width:320px;height:320px}
+
+/* CTA */
+#cta{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse 100% 80% at 50% 100%,rgba(204,0,0,0.25) 0%,transparent 70%),
+    var(--black);
+  text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:120px 48px;
+}
+.cta-title{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(60px,14vw,180px);
+  line-height:0.85;
+  color:var(--white);
+}
+.cta-title span{color:var(--red)}
+.cta-subtitle{
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(18px,3vw,32px);color:var(--gold);
+  margin:24px 0 48px;letter-spacing:0.1em;
+}
+.cta-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn-primary{
+  padding:18px 48px;background:var(--red);color:var(--white);
+  font-size:11px;letter-spacing:0.3em;text-transform:uppercase;
+  border:none;cursor:none;transition:all .3s;
+}
+.btn-primary:hover{background:var(--red-bright);transform:scale(1.02)}
+.btn-ghost{
+  padding:18px 48px;background:transparent;color:var(--white);
+  font-size:11px;letter-spacing:0.3em;text-transform:uppercase;
+  border:1px solid rgba(245,240,232,0.3);cursor:none;transition:all .3s;
+}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+
+/* FOOTER */
+footer{
+  background:var(--gray);
+  padding:60px clamp(24px,6vw,120px);
+  border-top:1px solid rgba(204,0,0,0.15);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:24px;
+}
+.footer-logo{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--red)}
+.footer-copy{font-size:12px;color:rgba(245,240,232,0.3);letter-spacing:0.1em}
+
+/* REVEAL UTILITY */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+
+/* MOBILE */
+@media(max-width:768px){
+  nav{padding:20px 24px}
+  nav.scrolled{padding:14px 24px}
+  .nav-links{display:none}
+  .problem-inner,.benefits-inner{grid-template-columns:1fr}
+  .hero-title{font-size:clamp(60px,22vw,120px)}
+  .story-section{padding:80px 24px}
+  .spec-item{padding:40px 32px}
+  .section-title{font-size:clamp(40px,10vw,80px)}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="progress"></div>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div class="pre-logo">Ferrari</div>
+  <div class="pre-tagline">Born From Fire</div>
+  <div class="pre-line"></div>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="nav-logo">Ferrari</div>
+  <ul class="nav-links">
+    <li><a href="#problem">Legacy</a></li>
+    <li><a href="#solution">The Car</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#specs">Performance</a></li>
+    <li><a href="#cta">Configure</a></li>
+  </ul>
+  <button class="nav-cta">Book a Drive</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Maranello, 1947 — Present</div>
+    <h1 class="hero-title">FER<span>R</span>ARI</h1>
+    <div class="hero-subtitle">Where Physics Meets Passion</div>
+  </div>
+  <svg class="ferrari-silhouette" viewBox="0 0 900 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M120 240 C120 240 180 240 220 230 L280 180 L360 170 L440 160 L560 165 L640 175 L700 185 L750 210 L780 230 L800 240 L820 240 L830 250 L100 250 Z" fill="white" opacity="0.6"/>
+    <ellipse cx="230" cy="255" rx="38" ry="18" fill="white" opacity="0.4"/>
+    <ellipse cx="680" cy="255" rx="38" ry="18" fill="white" opacity="0.4"/>
+    <path d="M300 175 L320 120 L500 110 L580 170" fill="white" opacity="0.3"/>
+    <path d="M440 160 L460 105 L520 100 L560 165" fill="white" opacity="0.2"/>
+  </svg>
+  <div class="hero-scroll">
+    <span>Scroll to Begin</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem" class="story-section">
+  <div class="section-number">01</div>
+  <div class="problem-inner" style="width:100%">
+    <div>
+      <span class="section-tag reveal">The Obsession</span>
+      <h2 class="section-title reveal reveal-delay-1">TAME<br>THE<br>ROAD</h2>
+      <p class="section-body reveal reveal-delay-2">
+        Every road is a stage. Every corner, a question. The question has always been the same — can human desire be forged into steel, fire, and speed? For over seven decades, Ferrari's answer has been the same: <em>yes</em>.
+      </p>
+    </div>
+    <div>
+      <div class="problem-stat reveal">0–100</div>
+      <div class="problem-stat-label reveal reveal-delay-1">km/h in 2.9 seconds</div>
+      <div class="problem-stat reveal reveal-delay-2" style="margin-top:40px">830</div>
+      <div class="problem-stat-label reveal reveal-delay-3">CV of pure rage</div>
+    </div>
+  </div>
+</section>
+
+<!-- SOLUTION -->
+<section id="solution" class="story-section">
+  <div class="section-number">02</div>
+  <div class="solution-inner" style="width:100%">
+    <span class="section-tag reveal">The Answer</span>
+    <h2 class="section-title reveal reveal-delay-1">SF90<br>STRADALE</h2>
+    <div class="solution-line reveal reveal-delay-2"></div>
+    <p class="section-body reveal reveal-delay-3" style="margin:0 auto;text-align:center">
+      A hybrid V8 turbo paired with three electric motors. Four-wheel drive. 986 horsepower. The most powerful road car Ferrari has ever built is not just an automobile — it is a declaration.
+    </p>
+    <div style="margin-top:48px;display:flex;justify-content:center;gap:48px;flex-wrap:wrap">
+      <div class="reveal reveal-delay-1" style="text-align:center">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--gold)">V8</div>
+        <div style="font-size:11px;letter-spacing:0.2em;color:rgba(245,240,232,0.4);text-transform:uppercase">Twin Turbo</div>
+      </div>
+      <div class="reveal reveal-delay-2" style="text-align:center">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--gold)">3×</div>
+        <div style="font-size:11px;letter-spacing:0.2em;color:rgba(245,240,232,0.4);text-transform:uppercase">Electric Motors</div>
+      </div>
+      <div class="reveal reveal-delay-3" style="text-align:center">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--gold)">AWD</div>
+        <div style="font-size:11px;letter-spacing:0.2em;color:rgba(245,240,232,0.4);text-transform:uppercase">All-Wheel Drive</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPECS STRIP -->
+<section id="specs">
+  <div class="specs-inner">
+    <div class="spec-item">
+      <div class="spec-num">986</div>
+      <div class="spec-unit">CV</div>
+      <div class="spec-label">Total Power</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-num">2.9</div>
+      <div class="spec-unit">sec</div>
+      <div class="spec-label">0–100 km/h</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-num">340</div>
+      <div class="spec-unit">km/h</div>
+      <div class="spec-label">Top Speed</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-num">1590</div>
+      <div class="spec-unit">kg</div>
+      <div class="spec-label">Dry Weight</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-num">8000</div>
+      <div class="spec-unit">RPM</div>
+      <div class="spec-label">Redline</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-num">25</div>
+      <div class="spec-unit">km</div>
+      <div class="spec-label">EV Range</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="story-section">
+  <div class="section-number">03</div>
+  <div class="features-inner">
+    <span class="section-tag reveal">Engineering</span>
+    <h2 class="section-title reveal reveal-delay-1">CRAFTED<br>IN FIRE</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">PHEV Hybrid</div>
+        <div class="feature-desc">Three electric motors integrate seamlessly with the V8 twin-turbo, delivering instant torque with zero lag.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔴</div>
+        <div class="feature-title">eManettino</div>
+        <div class="feature-desc">Five driving modes from pure electric silence to Qualify — the most extreme performance setting ever offered.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">◈</div>
+        <div class="feature-title">Carbon Architecture</div>
+        <div class="feature-desc">Full carbon fibre chassis with multi-material body panels. Rigid. Light. Uncompromising.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">◉</div>
+        <div class="feature-title">RAC-e Brake</div>
+        <div class="feature-desc">Regenerative and friction braking integrated into a single seamless pedal feel. Energy recovered, momentum controlled.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">△</div>
+        <div class="feature-title">Active Aero</div>
+        <div class="feature-desc">Adaptive aerodynamics shift automatically between low drag and maximum downforce — optimised for every corner.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">◈</div>
+        <div class="feature-title">Side Slip Control 8.0</div>
+        <div class="feature-desc">Ferrari's latest generation of vehicle dynamics control gives you confidence at the limit — or lets you define it yourself.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="story-section">
+  <div class="section-number">04</div>
+  <div class="how-inner">
+    <span class="section-tag reveal">The Experience</span>
+    <h2 class="section-title reveal reveal-delay-1">HOW IT<br>FEELS</h2>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot">01</div>
+        <div class="timeline-content">
+          <h3>Start the Engine</h3>
+          <p>The V8 awakens with a sound like thunder captured in a bottle. Three electric motors spool silently. 986 horses wait at your command.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">02</div>
+        <div class="timeline-content">
+          <h3>Touch the Throttle</h3>
+          <p>Zero to 100 in 2.9 seconds. The carbon fibre tub keeps you anchored as the world dissolves into peripheral blur.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">03</div>
+        <div class="timeline-content">
+          <h3>Enter the Corner</h3>
+          <p>SSC 8.0 reads the road 200 times per second. Active aero shifts. You carry more speed than physics should allow.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">04</div>
+        <div class="timeline-content">
+          <h3>Feel Everything</h3>
+          <p>This is what it means to be alive. The steering wheel talks. The road answers. Ferrari listens — and so do you.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section id="benefits" class="story-section">
+  <div class="section-number">05</div>
+  <div class="benefits-inner" style="width:100%">
+    <div>
+      <span class="section-tag reveal">Why Ferrari</span>
+      <h2 class="section-title reveal reveal-delay-1">BEYOND<br>A CAR</h2>
+      <div class="benefit-list">
+        <div class="benefit-item">
+          <div class="benefit-num">01</div>
+          <div class="benefit-text">
+            <h4>75 Years of Racing DNA</h4>
+            <p>Every road car inherits directly from Formula 1. The SF90's aerodynamics trace their lineage to the Scuderia pit lane.</p>
+          </div>
+        </div>
+        <div class="benefit-item">
+          <div class="benefit-num">02</div>
+          <div class="benefit-text">
+            <h4>Hand-Built in Maranello</h4>
+            <p>Each car is assembled by skilled artisans in Ferrari's factory. Your SF90 is unique — specified by you, built for you.</p>
+          </div>
+        </div>
+        <div class="benefit-item">
+          <div class="benefit-num">03</div>
+          <div class="benefit-text">
+            <h4>The Prancing Horse Family</h4>
+            <p>Ownership is membership. Track days, global events, a lifelong relationship with the most celebrated automotive marque in history.</p>
+          </div>
+        </div>
+        <div class="benefit-item">
+          <div class="benefit-num">04</div>
+          <div class="benefit-text">
+            <h4>An Investment That Appreciates</h4>
+            <p>Limited production. Enduring desire. Ferraris don't depreciate — they become legends.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="benefit-visual">
+      <svg class="rpm-gauge" viewBox="0 0 320 320">
+        <defs>
+          <radialGradient id="gaugeGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#CC0000" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#CC0000" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="160" cy="160" r="140" fill="none" stroke="rgba(204,0,0,0.1)" stroke-width="1"/>
+        <circle cx="160" cy="160" r="120" fill="none" stroke="rgba(204,0,0,0.08)" stroke-width="1"/>
+        <circle cx="160" cy="160" r="100" fill="rgba(204,0,0,0.03)" stroke="rgba(204,0,0,0.15)" stroke-width="1"/>
+        <circle cx="160" cy="160" r="140" fill="url(#gaugeGlow)"/>
+        <!-- Tick marks -->
+        <g id="ticks"></g>
+        <!-- Needle -->
+        <line id="needle" x1="160" y1="160" x2="160" y2="40" stroke="#CC0000" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="160" cy="160" r="8" fill="#CC0000"/>
+        <circle cx="160" cy="160" r="4" fill="#080808"/>
+        <!-- RPM label -->
+        <text x="160" y="210" text-anchor="middle" fill="rgba(245,240,232,0.3)" font-family="Bebas Neue,sans-serif" font-size="12" letter-spacing="3">×1000 RPM</text>
+        <text id="rpmDisplay" x="160" y="175" text-anchor="middle" fill="#CC0000" font-family="Bebas Neue,sans-serif" font-size="28">0</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-title reveal">YOUR<br><span>FERRARI</span><br>AWAITS</div>
+  <div class="cta-subtitle reveal reveal-delay-1">The road has been waiting long enough.</div>
+  <div class="cta-buttons reveal reveal-delay-2">
+    <button class="btn-primary">Configure Your SF90</button>
+    <button class="btn-ghost">Book a Test Drive</button>
+  </div>
+  <div style="margin-top:80px;opacity:0.3;font-size:11px;letter-spacing:0.3em;text-transform:uppercase" class="reveal reveal-delay-3">
+    Maranello · Est. 1947 · Scuderia Ferrari
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Ferrari</div>
+  <div class="footer-copy">© 2024 Ferrari N.V. All rights reserved. SF90 Stradale. Maranello, Italy.</div>
+  <div style="display:flex;gap:24px">
+    <a href="#" style="font-size:11px;letter-spacing:0.2em;color:rgba(245,240,232,0.3);text-decoration:none;text-transform:uppercase">Privacy</a>
+    <a href="#" style="font-size:11px;letter-spacing:0.2em;color:rgba(245,240,232,0.3);text-decoration:none;text-transform:uppercase">Legal</a>
+    <a href="#" style="font-size:11px;letter-spacing:0.2em;color:rgba(245,240,232,0.3);text-decoration:none;text-transform:uppercase">Careers</a>
+  </div>
+</footer>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px'});
+function animRing(){rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing)}
+animRing();
+
+// PRELOADER
+setTimeout(()=>{
+  const pre=document.getElementById('preloader');
+  pre.classList.add('done');
+  document.body.classList.add('loaded');
+  setTimeout(()=>pre.remove(),1000);
+},2000);
+
+// SCROLL PROGRESS
+window.addEventListener('scroll',()=>{
+  const pct=window.scrollY/(document.documentElement.scrollHeight-window.innerHeight)*100;
+  document.getElementById('progress').style.width=pct+'%';
+});
+
+// NAVBAR
+const nav=document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  nav.classList.toggle('scrolled',window.scrollY>80);
+});
+
+// SCROLL REVEAL
+const observer=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}
+  });
+},{threshold:0.15});
+document.querySelectorAll('.reveal,.feature-card,.timeline-item,.benefit-item').forEach(el=>observer.observe(el));
+
+// GAUGE ANIMATION
+const needle=document.getElementById('needle');
+const rpmDisp=document.getElementById('rpmDisplay');
+let rpm=0,targetRpm=0,gaugeRunning=false;
+function drawTicks(){
+  const g=document.getElementById('ticks');
+  for(let i=0;i<=8;i++){
+    const angle=-150+i*37.5;
+    const r=angle*Math.PI/180;
+    const x1=160+128*Math.sin(r);const y1=160-128*Math.cos(r);
+    const x2=160+(i===8?108:115)*Math.sin(r);const y2=160-(i===8?108:115)*Math.cos(r);
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+    line.setAttribute('stroke',i===8?'#CC0000':'rgba(245,240,232,0.2)');
+    line.setAttribute('stroke-width',i===8?2:1);
+    g.appendChild(line);
+    const tx=160+100*Math.sin(r);const ty=160-100*Math.cos(r);
+    const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',tx);text.setAttribute('y',ty+4);
+    text.setAttribute('text-anchor','middle');
+    text.setAttribute('fill','rgba(245,240,232,0.3)');
+    text.setAttribute('font-family','Bebas Neue,sans-serif');
+    text.setAttribute('font-size','10');
+    text.textContent=i;
+    g.appendChild(text);
+  }
+}
+drawTicks();
+function animGauge(){
+  rpm+=(targetRpm-rpm)*0.04;
+  const angle=-150+(rpm/8000)*300;
+  const r=angle*Math.PI/180;
+  const x=160+120*Math.sin(r);const y=160-120*Math.cos(r);
+  needle.setAttribute('x2',x);needle.setAttribute('y2',y);
+  rpmDisp.textContent=Math.round(rpm/100)/10+'K';
+  requestAnimationFrame(animGauge);
+}
+animGauge();
+// Pulse the gauge
+setInterval(()=>{
+  targetRpm=2000+Math.random()*6000;
+  setTimeout(()=>{targetRpm=800+Math.random()*2000},1200);
+},2800);
+
+// HERO PARALLAX
+window.addEventListener('scroll',()=>{
+  const hero=document.getElementById('hero');
+  const scroll=window.scrollY;
+  if(scroll<window.innerHeight){
+    const silhouette=document.querySelector('.ferrari-silhouette');
+    if(silhouette)silhouette.style.transform=`translateX(-50%) translateY(${scroll*0.3}px)`;
+    const content=document.querySelector('.hero-content');
+    if(content)content.style.transform=`translateY(${scroll*0.15}px)`;
+    const grid=document.querySelector('.hero-grid');
+    if(grid)grid.style.transform=`translateY(${scroll*0.05}px)`;
+  }
+});
+
+// SECTION PARALLAX BACKGROUNDS
+window.addEventListener('scroll',()=>{
+  document.querySelectorAll('.section-number').forEach(el=>{
+    const rect=el.closest('section').getBoundingClientRect();
+    const pct=rect.top/window.innerHeight;
+    el.style.transform=`translateY(${pct*-30}px)`;
+  });
+});
+</script>
+</body>
+</html>

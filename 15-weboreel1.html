@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ODYSSEY — A Cinematic Journey</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400&family=Courier+Prime&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--ink:#0a0a0f;--paper:#f5f0e8;--gold:#c9a84c;--blood:#8b1a1a;--mist:rgba(245,240,232,0.1)}
+  html{scroll-behavior:auto}
+  body{background:var(--ink);color:var(--paper);font-family:'Courier Prime',monospace;overflow-x:hidden;cursor:none}
+  
+  /* CUSTOM CURSOR */
+  #cursor{position:fixed;width:20px;height:20px;border:1px solid var(--gold);border-radius:50%;pointer-events:none;z-index:9999;transition:transform 0.1s,border-color 0.3s;mix-blend-mode:difference}
+  #cursor-trail{position:fixed;width:6px;height:6px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9998;opacity:0.6}
+  
+  /* SCENE WRAPPER */
+  #scroll-container{height:1000vh;position:relative}
+  
+  #stage{position:fixed;top:0;left:0;width:100vw;height:100vh;overflow:hidden}
+  
+  /* 3D SCENE */
+  #scene-3d{position:absolute;top:0;left:0;width:100%;height:100%;perspective:800px;perspective-origin:50% 50%}
+  
+  .scene-layer{position:absolute;top:0;left:0;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+  
+  /* FILM GRAIN */
+  #grain{position:fixed;top:-50%;left:-50%;width:200%;height:200%;opacity:0.04;z-index:100;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 0.5s steps(2) infinite}
+  @keyframes grain{0%,100%{transform:translate(0,0)}10%{transform:translate(-1%,-2%)}20%{transform:translate(2%,1%)}30%{transform:translate(-2%,2%)}40%{transform:translate(1%,-1%)}50%{transform:translate(-1%,2%)}60%{transform:translate(2%,-2%)}70%{transform:translate(-1%,1%)}80%{transform:translate(1%,2%)}90%{transform:translate(-2%,-1%)}}
+
+  /* LETTERBOX */
+  .letterbox-top,.letterbox-bot{position:fixed;left:0;width:100%;height:80px;background:black;z-index:200;pointer-events:none;transition:height 0.8s ease}
+  .letterbox-top{top:0}.letterbox-bot{bottom:0}
+  
+  /* VIGNETTE */
+  #vignette{position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.85) 100%);pointer-events:none;z-index:150}
+  
+  /* TITLE CARD */
+  #title-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:300}
+  #title-card h1{font-family:'Playfair Display',serif;font-size:clamp(4rem,10vw,9rem);font-weight:900;letter-spacing:-0.02em;line-height:0.9;color:var(--paper);text-shadow:0 0 80px rgba(201,168,76,0.4)}
+  #title-card .sub{font-family:'Courier Prime',monospace;font-size:0.85rem;letter-spacing:0.4em;color:var(--gold);margin-top:2rem;text-transform:uppercase}
+  #title-card .chapter{font-family:'Courier Prime',monospace;font-size:0.7rem;letter-spacing:0.2em;color:rgba(245,240,232,0.4);margin-top:0.5rem}
+  
+  /* NARRATIVE TEXT */
+  .narration{position:absolute;z-index:300;font-family:'Courier Prime',monospace;line-height:1.8;pointer-events:none}
+  .narration.center{top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:min(60ch,90vw)}
+  .narration.left{top:50%;left:8vw;transform:translateY(-50%);width:min(40ch,45vw)}
+  .narration.right{top:50%;right:8vw;transform:translateY(-50%);text-align:right;width:min(40ch,45vw)}
+  .narration p{font-size:clamp(0.9rem,1.5vw,1.2rem);color:var(--paper);opacity:0;transform:translateY(30px);transition:opacity 1.2s ease, transform 1.2s ease}
+  .narration.visible p{opacity:1;transform:translateY(0)}
+  .narration h2{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,4rem);color:var(--gold);margin-bottom:1rem;font-style:italic}
+  
+  /* 3D OBJECTS */
+  .obj-3d{position:absolute;transform-style:preserve-3d;will-change:transform}
+  
+  /* STARS BG */
+  #stars-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
+  
+  /* CHAPTER INDICATOR */
+  #chapter-hud{position:fixed;top:50%;right:3vw;transform:translateY(-50%);z-index:500;display:flex;flex-direction:column;gap:12px}
+  .ch-dot{width:6px;height:6px;border-radius:50%;background:rgba(245,240,232,0.2);cursor:pointer;transition:all 0.3s;border:1px solid transparent}
+  .ch-dot.active{background:var(--gold);transform:scale(1.5)}
+  
+  /* SCENE ELEMENTS */
+  .floating-text{position:absolute;font-family:'Playfair Display',serif;font-style:italic;opacity:0.08;pointer-events:none;white-space:nowrap;color:var(--paper)}
+  
+  #progress-bar{position:fixed;bottom:0;left:0;height:2px;background:var(--gold);z-index:600;width:0%;transition:width 0.1s linear}
+  
+  /* COLOR OVERLAY */
+  #color-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:50;pointer-events:none;opacity:0;transition:opacity 1.5s ease,background 1.5s ease}
+  
+  /* SCENE BACKGROUNDS */
+  .bg-scene{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 1.5s ease}
+  
+  #bg-void{background:radial-gradient(ellipse at 50% 60%,#1a0a2e 0%,#0a0a0f 60%)}
+  #bg-dawn{background:radial-gradient(ellipse at 50% 70%,#3d1c02 0%,#1a0808 40%,#0a0a0f 70%)}
+  #bg-ocean{background:radial-gradient(ellipse at 50% 30%,#021a3d 0%,#010d1f 50%,#0a0a0f 80%)}
+  #bg-fire{background:radial-gradient(ellipse at 50% 80%,#3d0c02 0%,#1a0505 40%,#0a0a0f 70%)}
+  #bg-cosmos{background:radial-gradient(ellipse at 50% 50%,#0d001a 0%,#0a0a0f 60%)}
+  #bg-gold{background:radial-gradient(ellipse at 50% 50%,#2a1a00 0%,#0a0a0f 60%)}
+  
+  /* TYPEWRITER */
+  .typewriter{overflow:hidden;white-space:nowrap;border-right:2px solid var(--gold)}
+
+  /* SCROLL HINT */
+  #scroll-hint{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:500;text-align:center;opacity:1;transition:opacity 1s}
+  #scroll-hint span{font-size:0.65rem;letter-spacing:0.3em;color:rgba(245,240,232,0.4);display:block;margin-bottom:8px;text-transform:uppercase}
+  #scroll-hint .arrow{width:1px;height:40px;background:linear-gradient(to bottom,var(--gold),transparent);margin:0 auto;animation:arrowPulse 2s ease infinite}
+  @keyframes arrowPulse{0%,100%{opacity:0.3;transform:scaleY(0.8)}50%{opacity:1;transform:scaleY(1)}}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+<div class="letterbox-top"></div>
+<div class="letterbox-bot"></div>
+<div id="grain"></div>
+<div id="vignette"></div>
+<div id="color-overlay"></div>
+<div id="progress-bar"></div>
+
+<div id="stage">
+  <canvas id="stars-canvas"></canvas>
+  <div id="bg-void" class="bg-scene"></div>
+  <div id="bg-dawn" class="bg-scene"></div>
+  <div id="bg-ocean" class="bg-scene"></div>
+  <div id="bg-fire" class="bg-scene"></div>
+  <div id="bg-cosmos" class="bg-scene"></div>
+  <div id="bg-gold" class="bg-scene"></div>
+
+  <div id="scene-3d">
+    <canvas id="main-canvas" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:10"></canvas>
+  </div>
+
+  <!-- TITLE -->
+  <div id="title-card" class="narration">
+    <p class="chapter" style="opacity:1;transform:none">CHAPTER ONE</p>
+    <h1 id="main-title">ODYSSEY</h1>
+    <p class="sub" style="opacity:1;transform:none">A STORY TOLD THROUGH SPACE AND TIME</p>
+  </div>
+
+  <!-- SCENE NARRATIONS -->
+  <div id="scene-birth" class="narration center" style="display:none">
+    <h2>In the Beginning</h2>
+    <p>There was nothing. An infinite darkness, a silence so profound it had weight. Then — a tremor in the void. A single point of light, impossibly small, impossibly bright.</p>
+  </div>
+  <div id="scene-rise" class="narration left" style="display:none">
+    <h2>The Ascent</h2>
+    <p>From chaos, form emerged. Mountains of forgotten memory, oceans of unlived dreams. The protagonist stood at the threshold — not knowing what lay beyond, but stepping forward nonetheless.</p>
+  </div>
+  <div id="scene-conflict" class="narration right" style="display:none">
+    <h2>The Reckoning</h2>
+    <p>Every story demands its crucible. The moment when the weight of the world becomes undeniable. When turning back costs as much as moving forward.</p>
+  </div>
+  <div id="scene-transcend" class="narration center" style="display:none">
+    <h2>Beyond the Horizon</h2>
+    <p>What remains when everything burns away? Not ashes. Not emptiness. Something far stranger and more beautiful — the irreducible core of what it means to exist.</p>
+  </div>
+  <div id="scene-end" class="narration center" style="display:none">
+    <h2>The Return</h2>
+    <p>Every journey ends where it began. But the traveler is not the same. The world is not the same. Even the silence has changed — full now, instead of empty.</p>
+  </div>
+</div>
+
+<div id="scroll-container"></div>
+
+<div id="chapter-hud">
+  <div class="ch-dot active" data-ch="0"></div>
+  <div class="ch-dot" data-ch="1"></div>
+  <div class="ch-dot" data-ch="2"></div>
+  <div class="ch-dot" data-ch="3"></div>
+  <div class="ch-dot" data-ch="4"></div>
+  <div class="ch-dot" data-ch="5"></div>
+</div>
+
+<div id="scroll-hint">
+  <span>Scroll to Begin</span>
+  <div class="arrow"></div>
+</div>
+
+<script>
+// CURSOR
+const cursor=document.getElementById('cursor'),trail=document.getElementById('cursor-trail');
+let mx=0,my=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx-10+'px';cursor.style.top=my-10+'px'});
+setInterval(()=>{tx+=(mx-tx)*0.15;ty+=(my-ty)*0.15;trail.style.left=tx-3+'px';trail.style.top=ty-3+'px'},16);
+
+// STARS CANVAS
+const starsCanvas=document.getElementById('stars-canvas');
+const sc=starsCanvas.getContext('2d');
+let stars=[];
+function initStars(){
+  starsCanvas.width=window.innerWidth;starsCanvas.height=window.innerHeight;
+  stars=[];
+  for(let i=0;i<300;i++){
+    stars.push({x:Math.random()*starsCanvas.width,y:Math.random()*starsCanvas.height,
+      r:Math.random()*1.5,a:Math.random(),sp:Math.random()*0.003+0.001,z:Math.random()*3+1});
+  }
+}
+function drawStars(scrollPct){
+  sc.clearRect(0,0,starsCanvas.width,starsCanvas.height);
+  stars.forEach(s=>{
+    s.a+=s.sp;if(s.a>1)s.a=0;
+    const opacity=Math.sin(s.a*Math.PI)*0.8+0.1;
+    sc.beginPath();sc.arc(s.x,s.y+scrollPct*s.z*0.3,s.r,0,Math.PI*2);
+    sc.fillStyle=`rgba(245,240,232,${opacity})`;sc.fill();
+  });
+}
+initStars();window.addEventListener('resize',initStars);
+
+// MAIN 3D CANVAS
+const canvas=document.getElementById('main-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,t=0;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+
+// SCROLL STATE
+const scenes=['void','birth','rise','conflict','transcend','end'];
+let currentScene=0,scrollPct=0,lastScroll=0;
+
+function getScrollProgress(){
+  const max=document.documentElement.scrollHeight-window.innerHeight;
+  return window.scrollY/max;
+}
+
+// BG SCENES MAP
+const bgMap={0:'bg-void',1:'bg-void',2:'bg-dawn',3:'bg-ocean',4:'bg-fire',5:'bg-cosmos'};
+let activeBg='bg-void';
+function switchBg(id){
+  if(activeBg===id)return;
+  document.getElementById(activeBg).style.opacity='0';
+  document.getElementById(id).style.opacity='1';
+  activeBg=id;
+}
+
+// 3D PARTICLES SYSTEM
+let particles=[];
+for(let i=0;i<200;i++){
+  const theta=Math.random()*Math.PI*2,phi=Math.acos(2*Math.random()-1);
+  const r=50+Math.random()*400;
+  particles.push({
+    x:r*Math.sin(phi)*Math.cos(theta),y:r*Math.sin(phi)*Math.sin(theta),z:r*Math.cos(phi),
+    ox:r*Math.sin(phi)*Math.cos(theta),oy:r*Math.sin(phi)*Math.sin(theta),oz:r*Math.cos(phi),
+    r:Math.random()*3+0.5,hue:Math.random()*60+30,speed:Math.random()*0.01+0.005
+  });
+}
+
+function project(x,y,z,fov=500){
+  const scale=fov/(fov+z);
+  return{x:W/2+x*scale,y:H/2+y*scale,scale,z};
+}
+
+function drawScene(sp,time){
+  ctx.clearRect(0,0,W,H);
+  const chapter=Math.floor(sp*6);
+  const chPct=(sp*6)%1;
+  
+  // ROTATION based on scroll
+  const rotX=sp*Math.PI*3;
+  const rotY=sp*Math.PI*4+time*0.1;
+  const rotZ=sp*Math.PI*1.5;
+  
+  // Draw particles
+  const sorted=[...particles].sort((a,b)=>b.z-a.z);
+  sorted.forEach((p,i)=>{
+    // Animate position
+    const wave=Math.sin(time*p.speed*10+i*0.1)*20*sp;
+    
+    // Apply 3D rotation
+    let x=p.ox,y=p.oy,z=p.oz;
+    // RotY
+    const cx=x*Math.cos(rotY)-z*Math.sin(rotY);
+    const cz=x*Math.sin(rotY)+z*Math.cos(rotY);
+    x=cx;z=cz;
+    // RotX
+    const cy2=y*Math.cos(rotX)-z*Math.sin(rotX);
+    const cz2=y*Math.sin(rotX)+z*Math.cos(rotX);
+    y=cy2;z=cz2;
+    
+    const projected=project(x+wave,y+wave*0.5,z+200+sp*300);
+    if(projected.z<-400||projected.z>800)return;
+    
+    const alpha=Math.min(1,projected.scale*1.5)*0.7;
+    const size=p.r*projected.scale*2;
+    
+    // Color shift by chapter
+    const hue=p.hue+chapter*40+sp*120;
+    ctx.beginPath();
+    ctx.arc(projected.x,projected.y,Math.max(0.5,size),0,Math.PI*2);
+    ctx.fillStyle=`hsla(${hue},60%,70%,${alpha})`;
+    ctx.fill();
+    
+    // Glow for bright particles
+    if(p.r>2&&projected.scale>0.8){
+      const g=ctx.createRadialGradient(projected.x,projected.y,0,projected.x,projected.y,size*4);
+      g.addColorStop(0,`hsla(${hue},80%,80%,${alpha*0.4})`);
+      g.addColorStop(1,'transparent');
+      ctx.beginPath();ctx.arc(projected.x,projected.y,size*4,0,Math.PI*2);
+      ctx.fillStyle=g;ctx.fill();
+    }
+  });
+
+  // CHAPTER-SPECIFIC EFFECTS
+  if(chapter===1){// BIRTH - expanding rings
+    for(let r=0;r<5;r++){
+      const radius=(chPct*300+r*80)%300;
+      const alpha=(1-radius/300)*0.4;
+      ctx.beginPath();ctx.arc(W/2,H/2,radius,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(201,168,76,${alpha})`;
+      ctx.lineWidth=2;ctx.stroke();
+    }
+  }
+  if(chapter===2){// RISE - vertical lines
+    for(let x=0;x<20;x++){
+      const xPos=(x/20)*W;
+      const height=H*chPct*(0.3+Math.sin(x*0.8)*0.3);
+      const alpha=0.3*(1-Math.abs(x/10-1));
+      ctx.beginPath();ctx.moveTo(xPos,H);ctx.lineTo(xPos,H-height);
+      ctx.strokeStyle=`rgba(139,26,26,${alpha})`;ctx.lineWidth=1;ctx.stroke();
+    }
+  }
+  if(chapter===3){// OCEAN - waves
+    for(let w=0;w<8;w++){
+      ctx.beginPath();
+      for(let x=0;x<=W;x+=4){
+        const y=H*0.5+Math.sin((x/W)*Math.PI*6+time*2+w*0.8)*30*(1-w/8)+w*20;
+        w===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle=`rgba(2,26,61,${0.4-w*0.04})`;ctx.lineWidth=2;ctx.stroke();
+    }
+  }
+  if(chapter===4){// FIRE - sparks
+    for(let s=0;s<30;s++){
+      const sx=W*0.3+Math.random()*W*0.4;
+      const sy=H*(0.5+Math.random()*0.5);
+      const sh=Math.random()*60+10;
+      ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+(Math.random()-0.5)*20,sy-sh);
+      ctx.strokeStyle=`hsla(${20+Math.random()*30},100%,${50+Math.random()*30}%,${Math.random()*0.5})`;
+      ctx.lineWidth=1;ctx.stroke();
+    }
+  }
+  if(chapter===5){// COSMOS - spiral
+    ctx.beginPath();
+    for(let a=0;a<Math.PI*20;a+=0.05){
+      const r=a*8+time*5;
+      const px=W/2+Math.cos(a+time*0.2)*r;
+      const py=H/2+Math.sin(a+time*0.2)*r*0.4;
+      if(a<0.05)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle=`rgba(100,50,200,0.15)`;ctx.lineWidth=1;ctx.stroke();
+  }
+}
+
+// SCROLL DRIVEN ANIMATION
+let rafId;
+function animate(){
+  t+=0.016;
+  const sp=getScrollProgress();
+  scrollPct=sp;
+  
+  drawStars(sp*200);
+  drawScene(sp,t);
+  
+  // Progress bar
+  document.getElementById('progress-bar').style.width=(sp*100)+'%';
+  
+  // Chapter calc
+  const chIdx=Math.min(5,Math.floor(sp*6));
+  
+  // Switch backgrounds
+  switchBg(bgMap[chIdx]||'bg-void');
+  
+  // Update chapter dots
+  document.querySelectorAll('.ch-dot').forEach((d,i)=>d.classList.toggle('active',i===chIdx));
+  
+  // Show/hide narrations
+  const narrationMap={
+    0:'title-card',1:'scene-birth',2:'scene-rise',3:'scene-conflict',4:'scene-transcend',5:'scene-end'
+  };
+  Object.entries(narrationMap).forEach(([ch,id])=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const show=parseInt(ch)===chIdx;
+    el.style.display=show?'block':'none';
+    setTimeout(()=>{if(show)el.classList.add('visible');else el.classList.remove('visible')},50);
+  });
+  
+  // Letterbox effect (cinematic at chapter 0)
+  const lb=document.querySelectorAll('.letterbox-top,.letterbox-bot');
+  lb.forEach(l=>l.style.height=chIdx===0?'80px':'60px');
+  
+  // Scroll hint
+  document.getElementById('scroll-hint').style.opacity=sp<0.03?'1':'0';
+  
+  // Camera shake on conflict
+  if(chIdx===3){
+    const shake=(Math.sin(t*30)*3)*chShakePct(sp);
+    document.getElementById('scene-3d').style.transform=`translate(${shake}px,${shake*0.5}px)`;
+  } else {
+    document.getElementById('scene-3d').style.transform='';
+  }
+  
+  rafId=requestAnimationFrame(animate);
+}
+function chShakePct(sp){const c=(sp*6-3);return Math.min(1,Math.max(0,c*(1-c)*4))}
+
+animate();
+
+// CHAPTER DOT NAVIGATION
+document.querySelectorAll('.ch-dot').forEach(d=>{
+  d.addEventListener('click',()=>{
+    const ch=parseInt(d.dataset.ch);
+    const max=document.documentElement.scrollHeight-window.innerHeight;
+    window.scrollTo({top:max*(ch/6),behavior:'smooth'});
+  });
+});
+</script>
+</body>
+</html>

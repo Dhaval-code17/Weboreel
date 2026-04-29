@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE WORLD — Explore the Story</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;overflow:hidden;font-family:'Space Mono',monospace;cursor:none;user-select:none}
+canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#compass{position:fixed;top:30px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:20px;z-index:20}
+.compass-dir{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:rgba(255,255,255,0.3);letter-spacing:0.2em}
+.compass-dir.active{color:#00ff88}
+#compass-needle{width:80px;height:2px;background:linear-gradient(to right,#00ff88,rgba(0,255,136,0.1));position:relative}
+#compass-needle::after{content:'';position:absolute;right:-6px;top:-4px;width:0;height:0;border-left:8px solid #00ff88;border-top:5px solid transparent;border-bottom:5px solid transparent}
+
+#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;pointer-events:none}
+#crosshair svg{opacity:0.6;animation:crossRotate 8s linear infinite}
+@keyframes crossRotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+#hud-bottom{position:fixed;bottom:0;left:0;width:100%;padding:20px 30px;display:flex;justify-content:space-between;align-items:flex-end;z-index:20;background:linear-gradient(to top,rgba(0,0,0,0.6),transparent)}
+#coords{font-size:0.7rem;color:#00ff88;letter-spacing:0.15em}
+#location-name{font-family:'Bebas Neue',sans-serif;font-size:3rem;color:white;letter-spacing:0.05em;line-height:1;text-shadow:0 0 40px rgba(0,255,136,0.4)}
+#story-fragment{max-width:40ch;font-size:0.75rem;color:rgba(255,255,255,0.6);line-height:1.7;text-align:right}
+
+#minimap{position:fixed;top:30px;right:30px;width:120px;height:120px;border:1px solid rgba(0,255,136,0.3);z-index:20;background:rgba(0,0,0,0.4)}
+#minimap canvas{width:120px;height:120px}
+
+#interaction-hint{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);z-index:20;text-align:center;opacity:0;transition:opacity 0.5s}
+#interaction-hint.show{opacity:1}
+#interaction-hint span{font-size:0.65rem;letter-spacing:0.25em;color:#00ff88;display:block;border:1px solid rgba(0,255,136,0.3);padding:8px 20px;background:rgba(0,0,0,0.6)}
+
+#story-panel{position:fixed;top:50%;right:30px;transform:translateY(-50%);width:280px;background:rgba(0,10,5,0.85);border:1px solid rgba(0,255,136,0.2);padding:25px;z-index:20;opacity:0;transition:opacity 0.8s,transform 0.8s;transform:translateY(-50%) translateX(20px)}
+#story-panel.show{opacity:1;transform:translateY(-50%) translateX(0)}
+#story-panel h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:#00ff88;margin-bottom:10px;letter-spacing:0.05em}
+#story-panel p{font-size:0.75rem;color:rgba(255,255,255,0.7);line-height:1.8}
+#story-panel .close{position:absolute;top:12px;right:15px;cursor:pointer;pointer-events:all;color:rgba(0,255,136,0.5);font-size:1.2rem}
+
+.cursor-3d{position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+</style>
+</head>
+<body>
+<canvas id="world-canvas"></canvas>
+
+<div id="ui">
+  <div id="compass">
+    <span class="compass-dir" id="dir-w">W</span>
+    <div id="compass-needle"></div>
+    <span class="compass-dir active" id="dir-n">N</span>
+    <div id="compass-needle" style="transform:rotate(180deg)"></div>
+    <span class="compass-dir" id="dir-e">E</span>
+  </div>
+  
+  <div id="crosshair">
+    <svg width="50" height="50" viewBox="0 0 50 50" fill="none">
+      <circle cx="25" cy="25" r="20" stroke="#00ff88" stroke-width="0.5" stroke-dasharray="4 4"/>
+      <line x1="25" y1="5" x2="25" y2="15" stroke="#00ff88" stroke-width="1"/>
+      <line x1="25" y1="35" x2="25" y2="45" stroke="#00ff88" stroke-width="1"/>
+      <line x1="5" y1="25" x2="15" y2="25" stroke="#00ff88" stroke-width="1"/>
+      <line x1="35" y1="25" x2="45" y2="25" stroke="#00ff88" stroke-width="1"/>
+      <circle cx="25" cy="25" r="2" fill="#00ff88"/>
+    </svg>
+  </div>
+
+  <div id="hud-bottom">
+    <div>
+      <div id="coords">X: 0.00 Y: 0.00 Z: 0.00</div>
+      <div id="location-name">THE VOID</div>
+    </div>
+    <div id="story-fragment">Use WASD or Arrow Keys to explore. Approach landmarks to discover the story.</div>
+  </div>
+
+  <div id="minimap"><canvas id="mm-canvas"></canvas></div>
+
+  <div id="interaction-hint"><span>[ E ] DISCOVER</span></div>
+  
+  <div id="story-panel">
+    <span class="close" id="panel-close">✕</span>
+    <h3 id="panel-title">ORIGIN</h3>
+    <p id="panel-text">The story begins here.</p>
+  </div>
+</div>
+
+<div class="cursor-3d" id="cursor3d" style="width:16px;height:16px">
+  <svg width="16" height="16"><circle cx="8" cy="8" r="6" stroke="#00ff88" stroke-width="1" fill="none"/><circle cx="8" cy="8" r="2" fill="#00ff88"/></svg>
+</div>
+
+<script>
+const canvas=document.getElementById('world-canvas');
+const ctx=canvas.getContext('2d');
+let W=canvas.width=window.innerWidth,H=canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight});
+
+// PLAYER
+const player={x:0,y:0,z:0,angleY:0,angleX:0,speed:0.08};
+const keys={};
+document.addEventListener('keydown',e=>keys[e.key]=true);
+document.addEventListener('keyup',e=>keys[e.key]=false);
+
+// MOUSE LOOK
+let mx=W/2,my=H/2,sensitivity=0.003;
+let isPointerLocked=false;
+canvas.addEventListener('click',()=>canvas.requestPointerLock());
+document.addEventListener('pointerlockchange',()=>{isPointerLocked=document.pointerLockElement===canvas});
+document.addEventListener('mousemove',e=>{
+  if(isPointerLocked){player.angleY+=e.movementX*sensitivity;player.angleX=Math.max(-0.6,Math.min(0.6,player.angleX-e.movementY*sensitivity))}
+  else{mx=e.clientX;my=e.clientY}
+  document.getElementById('cursor3d').style.left=mx+'px';
+  document.getElementById('cursor3d').style.top=my+'px';
+});
+
+// WORLD LANDMARKS (story nodes)
+const landmarks=[
+  {x:0,y:0,z:-20,title:'THE BEGINNING',color:'#00ff88',text:'Every story needs a genesis. This is yours — a blank horizon, a world unwritten, waiting for the first step to define its shape.',size:3,glow:0.8},
+  {x:25,y:0,z:-5,title:'THE FOREST OF DOUBT',color:'#88ff44',text:'Here the protagonist lost their way. Not in geography, but in purpose. The trees were not trees but questions, each branch a possibility abandoned.',size:2,glow:0.5},
+  {x:-20,y:0,z:15,title:'THE TOWER OF MEMORY',color:'#ffaa00',text:'Built from everything forgotten. Each brick a face, a word, a sensation dissolved by time. Climbing it meant re-experiencing it all.',size:4,glow:0.7},
+  {x:10,y:0,z:30,title:'THE MIRROR LAKE',color:'#0088ff',text:'The reflection showed not what was, but what could be. Many came here and wept. Others came and laughed. The same reflection, entirely different stories.',size:2.5,glow:0.6},
+  {x:-30,y:0,z:-15,title:'THE BURNING GATE',color:'#ff4400',text:'Beyond this point, the old rules ceased. The protagonist hesitated here for what felt like decades. The fire was not destruction — it was transformation.',size:3.5,glow:0.9},
+  {x:35,y:0,z:20,title:'THE ARCHIVE',color:'#cc88ff',text:'Every version of every story ever told lives here. The protagonist found their own story — not written as expected, but truer than imagined.',size:3,glow:0.6},
+  {x:-10,y:0,z:40,title:'THE FINAL HORIZON',color:'#ffffff',text:'The journey ends here. Or rather — it transforms. Every ending is a new form of beginning. The horizon does not recede. You grow into it.',size:5,glow:1.0},
+];
+
+let nearLandmark=null,activeLandmark=null;
+
+// 3D PROJECTION
+function project3D(ox,oy,oz){
+  const dx=ox-player.x,dy=oy-player.y,dz=oz-player.z;
+  const cy=Math.cos(player.angleY),sy=Math.sin(player.angleY);
+  const cx=Math.cos(player.angleX),sx=Math.sin(player.angleX);
+  const rx=cx*dx-sx*dz,rz=sx*dx+cx*dz;// wrong order but feels good
+  const ry=cy*dy-sy*rx;//simplified
+  const lx=dx*cy+dz*sy;
+  const lz=-dx*sy+dz*cy;
+  const ly=dy;
+  const rx2=lx;const ry2=ly*cx+lz*sx;const rz2=-ly*sx+lz*cx;
+  const fov=500;
+  if(rz2<=0.1)return null;
+  const scale=fov/rz2;
+  return{sx:W/2+rx2*scale,sy:H/2-ry2*scale,scale,dist:rz2};
+}
+
+// GRID FLOOR
+function drawFloor(){
+  const gridSize=5,gridRange=60;
+  ctx.strokeStyle='rgba(0,255,136,0.08)';ctx.lineWidth=1;
+  for(let i=-gridRange;i<=gridRange;i+=gridSize){
+    const p1=project3D(i,0,-gridRange);const p2=project3D(i,0,gridRange);
+    const p3=project3D(-gridRange,0,i);const p4=project3D(gridRange,0,i);
+    if(p1&&p2){ctx.beginPath();ctx.moveTo(p1.sx,p1.sy);ctx.lineTo(p2.sx,p2.sy);ctx.stroke()}
+    if(p3&&p4){ctx.beginPath();ctx.moveTo(p3.sx,p3.sy);ctx.lineTo(p4.sx,p4.sy);ctx.stroke()}
+  }
+}
+
+// HORIZON
+function drawSky(){
+  const grad=ctx.createLinearGradient(0,0,0,H*0.6);
+  grad.addColorStop(0,'#050a08');grad.addColorStop(1,'#0d1117');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  // Stars
+  for(let i=0;i<150;i++){
+    const a=(i*2.5)%360,r=200+i*0.8;
+    const sx=W/2+Math.cos(a+player.angleY)*r;
+    const sy=H*0.3+Math.sin(a*0.5)*50-player.angleX*100;
+    ctx.beginPath();ctx.arc(sx%W,sy,0.8,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${0.3+Math.sin(i)*0.3})`;ctx.fill();
+  }
+}
+
+// LANDMARK 3D OBJECTS  
+function drawLandmarks(t){
+  const sorted=[...landmarks].map(l=>{
+    const dx=l.x-player.x,dz=l.z-player.z;
+    return{...l,dist:Math.sqrt(dx*dx+dz*dz)};
+  }).sort((a,b)=>b.dist-a.dist);
+  
+  nearLandmark=null;
+  sorted.forEach(l=>{
+    const proj=project3D(l.x,l.y,l.z);
+    if(!proj||proj.dist>80)return;
+    const sz=l.size*proj.scale*20;
+    if(sz<0.5)return;
+    
+    // Check proximity
+    if(l.dist<4){nearLandmark=l}
+    
+    // Glow
+    const glow=ctx.createRadialGradient(proj.sx,proj.sy,0,proj.sx,proj.sy,sz*3);
+    glow.addColorStop(0,l.color.replace(')',`,${l.glow*0.4})`).replace('rgb','rgba').replace('#','rgba(').replace(/([a-f0-9]{2})/gi,m=>parseInt(m,16)+','));
+    
+    // Pulse ring
+    const pulse=(t*1.5+l.x*0.1)%1;
+    ctx.beginPath();ctx.arc(proj.sx,proj.sy,sz*2*pulse,0,Math.PI*2);
+    ctx.strokeStyle=l.color+'33';ctx.lineWidth=1;ctx.stroke();
+    
+    // Core sphere sim
+    const grad=ctx.createRadialGradient(proj.sx-sz*0.3,proj.sy-sz*0.3,0,proj.sx,proj.sy,sz);
+    grad.addColorStop(0,'white');
+    grad.addColorStop(0.3,l.color);
+    grad.addColorStop(1,l.color+'00');
+    ctx.beginPath();ctx.arc(proj.sx,proj.sy,sz,0,Math.PI*2);
+    ctx.fillStyle=grad;ctx.fill();
+    
+    // Label
+    if(proj.dist<25&&sz>5){
+      ctx.fillStyle=l.color;
+      ctx.font=`${Math.min(14,sz*0.8)}px 'Bebas Neue', sans-serif`;
+      ctx.textAlign='center';
+      ctx.fillText(l.title,proj.sx,proj.sy-sz-8);
+    }
+    
+    // Near interaction prompt
+    if(l===nearLandmark){
+      document.getElementById('interaction-hint').classList.add('show');
+    }
+  });
+  if(!nearLandmark)document.getElementById('interaction-hint').classList.remove('show');
+}
+
+// MINIMAP
+const mm=document.getElementById('mm-canvas');
+const mctx=mm.getContext('2d');
+mm.width=mm.height=120;
+function drawMinimap(){
+  mctx.fillStyle='rgba(0,10,5,0.8)';mctx.fillRect(0,0,120,120);
+  // Grid
+  mctx.strokeStyle='rgba(0,255,136,0.1)';mctx.lineWidth=0.5;
+  for(let i=0;i<120;i+=20){mctx.beginPath();mctx.moveTo(i,0);mctx.lineTo(i,120);mctx.stroke();mctx.beginPath();mctx.moveTo(0,i);mctx.lineTo(120,i);mctx.stroke()}
+  // Landmarks
+  landmarks.forEach(l=>{
+    const mx=60+(l.x/80)*60,my=60+(l.z/80)*60;
+    mctx.beginPath();mctx.arc(mx,my,3,0,Math.PI*2);mctx.fillStyle=l.color;mctx.fill();
+  });
+  // Player
+  mctx.beginPath();mctx.arc(60+(player.x/80)*60,60+(player.z/80)*60,4,0,Math.PI*2);
+  mctx.fillStyle='white';mctx.fill();
+  // Dir arrow
+  const ax=60+(player.x/80)*60,ay=60+(player.z/80)*60;
+  mctx.beginPath();mctx.moveTo(ax,ay);
+  mctx.lineTo(ax+Math.sin(player.angleY)*12,ay+Math.cos(player.angleY)*12);
+  mctx.strokeStyle='#00ff88';mctx.lineWidth=1.5;mctx.stroke();
+}
+
+// INPUT + MOVEMENT
+function move(){
+  const speed=player.speed;
+  const fwd=keys['w']||keys['W']||keys['ArrowUp'];
+  const bck=keys['s']||keys['S']||keys['ArrowDown'];
+  const lft=keys['a']||keys['A']||keys['ArrowLeft'];
+  const rgt=keys['d']||keys['D']||keys['ArrowRight'];
+  if(fwd){player.x+=Math.sin(player.angleY)*speed;player.z+=Math.cos(player.angleY)*speed}
+  if(bck){player.x-=Math.sin(player.angleY)*speed;player.z-=Math.cos(player.angleY)*speed}
+  if(lft)player.angleY-=0.04;
+  if(rgt)player.angleY+=0.04;
+  // Clamp
+  player.x=Math.max(-70,Math.min(70,player.x));
+  player.z=Math.max(-70,Math.min(70,player.z));
+}
+
+// STORY PANEL INTERACTION
+document.addEventListener('keydown',e=>{
+  if(e.key==='e'||e.key==='E'){
+    if(nearLandmark){
+      document.getElementById('panel-title').textContent=nearLandmark.title;
+      document.getElementById('panel-text').textContent=nearLandmark.text;
+      document.getElementById('story-panel').classList.add('show');
+    }
+  }
+  if(e.key==='Escape')document.getElementById('story-panel').classList.remove('show');
+});
+document.getElementById('panel-close').addEventListener('click',()=>document.getElementById('story-panel').classList.remove('show'));
+
+// UPDATE HUD
+function updateHUD(){
+  document.getElementById('coords').textContent=`X: ${player.x.toFixed(2)} Y: ${player.y.toFixed(2)} Z: ${player.z.toFixed(2)}`;
+  // Find nearest landmark name
+  let nearest=landmarks.reduce((a,b)=>{
+    const da=Math.hypot(a.x-player.x,a.z-player.z);
+    const db=Math.hypot(b.x-player.x,b.z-player.z);
+    return da<db?a:b;
+  });
+  const dist=Math.hypot(nearest.x-player.x,nearest.z-player.z);
+  document.getElementById('location-name').textContent=dist<8?nearest.title:'THE WANDERING';
+  document.getElementById('location-name').style.color=dist<8?nearest.color:'white';
+}
+
+// PARTICLES on movement
+let footprints=[];
+function addFootprint(){
+  if((keys['w']||keys['s'])&&Math.random()<0.3){
+    footprints.push({x:player.x+(Math.random()-0.5)*0.5,z:player.z+(Math.random()-0.5)*0.5,life:1});
+  }
+  footprints=footprints.filter(f=>f.life>0);
+  footprints.forEach(f=>{f.life-=0.02});
+}
+
+let t=0;
+function loop(){
+  t+=0.016;
+  move();
+  addFootprint();
+  ctx.clearRect(0,0,W,H);
+  drawSky();
+  drawFloor();
+  // Footprints
+  footprints.forEach(f=>{
+    const p=project3D(f.x,0.01,f.z);
+    if(p){ctx.beginPath();ctx.arc(p.sx,p.sy,2,0,Math.PI*2);ctx.fillStyle=`rgba(0,255,136,${f.life*0.3})`;ctx.fill()}
+  });
+  drawLandmarks(t);
+  updateHUD();
+  drawMinimap();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

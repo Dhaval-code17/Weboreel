@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>void</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#f7f4ef;overflow:hidden;cursor:none}
+canvas{position:fixed;top:0;left:0;pointer-events:none}
+#cursor-ring{position:fixed;width:40px;height:40px;border:1px solid rgba(0,0,0,0.2);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width 0.3s,height 0.3s,border-color 0.3s}
+#cursor-dot{position:fixed;width:4px;height:4px;background:#1a1a1a;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#text-layer{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10}
+#poem{font-family:'EB Garamond',serif;font-size:clamp(1rem,2vw,1.4rem);line-height:2.8;text-align:center;color:#1a1a1a;font-style:italic;letter-spacing:0.02em}
+#poem .line{display:block;opacity:0;transform:translateY(8px);transition:opacity 1.5s ease,transform 1.5s ease}
+#poem .line.visible{opacity:1;transform:translateY(0)}
+#index{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);font-family:'EB Garamond',serif;font-size:0.75rem;color:rgba(26,26,26,0.3);letter-spacing:0.3em;text-align:center;z-index:10}
+#instruction{position:fixed;top:40px;right:40px;font-family:'EB Garamond',serif;font-size:0.75rem;color:rgba(26,26,26,0.25);font-style:italic;z-index:10;text-align:right;line-height:1.8}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cursor-ring"></div>
+<div id="cursor-dot"></div>
+<div id="text-layer"><div id="poem"></div></div>
+<div id="index"></div>
+<div id="instruction">move through silence<br>click to breathe<br>scroll to become</div>
+
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W=canvas.width=window.innerWidth,H=canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight});
+
+// CURSOR BEHAVIOR — shape morphing
+const ring=document.getElementById('cursor-ring'),dot=document.getElementById('cursor-dot');
+let mx=W/2,my=H/2,rx=W/2,ry=H/2;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  dot.style.left=mx+'px';dot.style.top=my+'px';
+});
+setInterval(()=>{
+  rx+=(mx-rx)*0.08;ry+=(my-ry)*0.08;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+},16);
+
+// POEM FRAGMENTS — revealed over time
+const stanzas=[
+  ['in the place before words','there was a shape','it did not know its name'],
+  ['the shape moved','not like wind','like intention'],
+  ['every form','carries its opposite','silence holds sound'],
+  ['the protagonist forgot','then remembered','then forgot differently'],
+  ['what remains','after the story ends','the space that held it'],
+  ['you are here','reading this','and so it happens'],
+];
+let stanzaIdx=0,lineIdx=0;
+const poemEl=document.getElementById('poem');
+
+function revealLine(){
+  if(stanzaIdx>=stanzas.length)return;
+  const stanza=stanzas[stanzaIdx];
+  if(lineIdx>=stanza.length){stanzaIdx++;lineIdx=0;if(stanzaIdx<stanzas.length){const br=document.createElement('span');br.className='line';br.innerHTML='&nbsp;';poemEl.appendChild(br);setTimeout(()=>br.classList.add('visible'),50)};return}
+  const el=document.createElement('span');el.className='line';el.textContent=stanza[lineIdx];
+  poemEl.appendChild(el);setTimeout(()=>el.classList.add('visible'),50);
+  lineIdx++;
+  document.getElementById('index').textContent=(stanzaIdx+1)+' / '+stanzas.length;
+}
+// Initial reveal
+revealLine();
+setInterval(revealLine,3500);
+
+// ABSTRACT 3D PARTICLES
+let shapes=[];
+class Shape{
+  constructor(){this.reset()}
+  reset(){
+    this.x=Math.random()*W;this.y=Math.random()*H;
+    this.z=Math.random()*200-100;
+    this.vx=(Math.random()-0.5)*0.3;this.vy=(Math.random()-0.5)*0.15;
+    this.vz=(Math.random()-0.5)*0.1;
+    this.r=Math.random()*80+10;
+    this.type=Math.floor(Math.random()*3);// 0=circle,1=line,2=arc
+    this.angle=Math.random()*Math.PI*2;this.va=(Math.random()-0.5)*0.003;
+    this.alpha=Math.random()*0.12+0.03;
+    this.hue=Math.random()<0.5?0:Math.random()*30+10;
+    this.sat=Math.random()<0.6?0:30;
+  }
+  draw(t){
+    const scale=1+this.z/400;
+    const x=this.x,y=this.y,r=this.r*scale;
+    ctx.save();ctx.translate(x,y);ctx.rotate(this.angle);
+    ctx.strokeStyle=`hsla(${this.hue},${this.sat}%,${this.sat>0?50:30}%,${this.alpha*scale})`;
+    ctx.lineWidth=Math.max(0.3,0.5*scale);
+    if(this.type===0){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke()}
+    else if(this.type===1){ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);ctx.stroke()}
+    else{ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*1.3);ctx.stroke()}
+    ctx.restore();
+    this.x+=this.vx;this.y+=this.vy;this.z+=this.vz;
+    this.angle+=this.va;
+    if(this.x<-200||this.x>W+200||this.y<-200||this.y>H+200)this.reset();
+  }
+}
+for(let i=0;i<50;i++)shapes.push(new Shape());
+
+// MOUSE INFLUENCE
+let mouseShapes=[];
+document.addEventListener('click',e=>{
+  for(let i=0;i<8;i++){
+    const s=new Shape();s.x=e.clientX;s.y=e.clientY;s.vx=(Math.random()-0.5)*2;s.vy=(Math.random()-0.5)*2;s.alpha=0.15;
+    mouseShapes.push({shape:s,life:100});
+  }
+});
+
+// BREATH EFFECT
+let breathPhase=0;
+document.addEventListener('click',()=>{breathPhase+=Math.PI});
+
+let t=0;
+function draw(){
+  t+=0.005;
+  ctx.clearRect(0,0,W,H);
+  // Breathing bg
+  breathPhase+=0.005;
+  const breath=Math.sin(breathPhase)*0.015;
+  const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H));
+  bg.addColorStop(0,`hsl(40,${8+breath*100}%,${95+breath*30}%)`);
+  bg.addColorStop(1,`hsl(30,${5+breath*50}%,${90+breath*20}%)`);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // Mouse orbit shapes
+  shapes.forEach(s=>s.draw(t));
+  mouseShapes.forEach(ms=>{ms.shape.draw(t);ms.life-=1;ms.shape.alpha=ms.life/800});
+  mouseShapes=mouseShapes.filter(ms=>ms.life>0);
+  
+  // Center focal point — minimal 3D sphere hint
+  const cr=80+Math.sin(t)*10;
+  ctx.save();ctx.translate(W/2,H/2);
+  for(let i=0;i<6;i++){
+    const a=t+i*Math.PI/3;
+    const ex=Math.cos(a)*cr,ey=Math.sin(a)*cr*0.4;
+    ctx.beginPath();ctx.arc(ex,ey,2,0,Math.PI*2);
+    ctx.fillStyle=`rgba(26,26,26,${0.08+Math.sin(t+i)*0.04})`;ctx.fill();
+  }
+  // Connect them
+  ctx.beginPath();
+  for(let i=0;i<=6;i++){
+    const a=t+i*Math.PI/3;
+    const ex=Math.cos(a)*cr,ey=Math.sin(a)*cr*0.4;
+    i===0?ctx.moveTo(ex,ey):ctx.lineTo(ex,ey);
+  }
+  ctx.closePath();ctx.strokeStyle='rgba(26,26,26,0.06)';ctx.lineWidth=0.5;ctx.stroke();
+  ctx.restore();
+  
+  requestAnimationFrame(draw);
+}
+draw();
+
+// SCROLL: advance poem faster
+document.addEventListener('wheel',()=>revealLine());
+</script>
+</body>
+</html>

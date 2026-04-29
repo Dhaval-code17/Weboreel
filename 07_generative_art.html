@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generative Canvas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #f7f4ef; font-family: 'Lato', sans-serif; }
+  #canvas-wrap {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas { border: none; cursor: crosshair; }
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 24px 40px;
+    background: linear-gradient(#f7f4ef, transparent);
+  }
+  h1 { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 400; color: #2a2018; letter-spacing: 1px; }
+  #piece-num { font-size: 0.65rem; letter-spacing: 3px; color: #a0906a; text-transform: uppercase; margin-top: 2px; }
+  .header-btn {
+    background: transparent; border: 1px solid #c8b89066;
+    color: #6a5040; font-family: 'Lato', sans-serif;
+    font-size: 0.6rem; letter-spacing: 2px; padding: 8px 16px;
+    cursor: pointer; transition: all 0.3s; text-transform: uppercase;
+    margin-left: 8px;
+  }
+  .header-btn:hover { background: #c8b89022; border-color: #c8b890; color: #2a2018; }
+  .header-btn.active { background: #2a2018; color: #f7f4ef; border-color: #2a2018; }
+  #footer {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 30px 40px;
+    background: linear-gradient(transparent, #f7f4ef);
+  }
+  #algo-name { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.5rem; color: #c8b890; }
+  #click-hint { font-size: 0.6rem; letter-spacing: 3px; color: #c0a880; text-transform: uppercase; }
+  #seed-display { font-size: 0.65rem; color: #c0a880; letter-spacing: 2px; font-family: monospace; }
+</style>
+</head>
+<body>
+<div id="header">
+  <div>
+    <h1>Generative Canvas</h1>
+    <div id="piece-num">Piece #001</div>
+  </div>
+  <div>
+    <button class="header-btn active" onclick="setAlgo('flow')">Flow Field</button>
+    <button class="header-btn" onclick="setAlgo('circles')">Concentric</button>
+    <button class="header-btn" onclick="setAlgo('tree')">Fractal Tree</button>
+    <button class="header-btn" onclick="setAlgo('mandala')">Mandala</button>
+    <button class="header-btn" onclick="setAlgo('voronoi')">Voronoi</button>
+    <button class="header-btn" onclick="newPiece()">Generate New</button>
+    <button class="header-btn" onclick="savePiece()">Save PNG</button>
+  </div>
+</div>
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+</div>
+<div id="footer">
+  <div id="algo-name">Flow Field</div>
+  <div>
+    <div id="seed-display">SEED: 000000</div>
+    <div id="click-hint">Click canvas for new variation</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, algo = 'flow', pieceNum = 1, seed = 0;
+
+function resize() {
+  const S = Math.min(window.innerWidth, window.innerHeight) - 80;
+  W = canvas.width = S; H = canvas.height = S;
+  canvas.style.width = S + 'px'; canvas.style.height = S + 'px';
+}
+resize(); window.addEventListener('resize', () => { resize(); generate(); });
+
+// Seeded random
+let rng;
+function seedRng(s) {
+  rng = () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+}
+
+function setAlgo(a) {
+  algo = a;
+  document.querySelectorAll('.header-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  const names = {flow:'Flow Field', circles:'Concentric', tree:'Fractal Tree', mandala:'Mandala', voronoi:'Voronoi'};
+  document.getElementById('algo-name').textContent = names[a];
+  generate();
+}
+
+function newPiece() { generate(); }
+
+let palettes = [
+  ['#2c2c2c','#a0522d','#cd853f','#daa520','#f5deb3'],
+  ['#1a1a2e','#16213e','#0f3460','#533483','#e94560'],
+  ['#264653','#2a9d8f','#e9c46a','#f4a261','#e76f51'],
+  ['#03045e','#0077b6','#00b4d8','#90e0ef','#caf0f8'],
+  ['#3d405b','#81b29a','#f2cc8f','#f4f1de','#e07a5f'],
+];
+
+function generate() {
+  seed = Math.floor(Math.random() * 1000000);
+  seedRng(seed);
+  pieceNum++;
+  document.getElementById('piece-num').textContent = 'Piece #' + String(pieceNum).padStart(3, '0');
+  document.getElementById('seed-display').textContent = 'SEED: ' + String(seed).padStart(6, '0');
+  ctx.clearRect(0, 0, W, H);
+  const pal = palettes[Math.floor(rng() * palettes.length)];
+  ctx.fillStyle = pal[4] || '#f7f4ef';
+  ctx.fillRect(0, 0, W, H);
+  if (algo === 'flow') drawFlow(pal);
+  else if (algo === 'circles') drawCircles(pal);
+  else if (algo === 'tree') drawTree(pal);
+  else if (algo === 'mandala') drawMandala(pal);
+  else if (algo === 'voronoi') drawVoronoi(pal);
+}
+
+function drawFlow(pal) {
+  const res = 20, scale = 0.003;
+  const angleGrid = Array.from({length: Math.ceil(W/res)+1}, (_, i) =>
+    Array.from({length: Math.ceil(H/res)+1}, (_, j) => {
+      const nx = i * scale, ny = j * scale;
+      return noise2D(nx + rng()*0.1, ny) * Math.PI * 4;
+    })
+  );
+  ctx.lineWidth = 1;
+  for (let n = 0; n < 2000; n++) {
+    let x = rng() * W, y = rng() * H;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.strokeStyle = pal[Math.floor(rng() * 3)] + '44';
+    for (let s = 0; s < 80; s++) {
+      const col = Math.floor(x / res), row = Math.floor(y / res);
+      if (col < 0 || col >= angleGrid.length || row < 0 || row >= angleGrid[0].length) break;
+      const angle = angleGrid[col][row];
+      x += Math.cos(angle) * 2; y += Math.sin(angle) * 2;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawCircles(pal) {
+  const cx = W/2, cy = H/2;
+  for (let r = 5; r < W * 0.55; r += 8 + rng() * 10) {
+    ctx.beginPath();
+    ctx.arc(cx + (rng()-0.5)*20, cy + (rng()-0.5)*20, r, 0, Math.PI * 2);
+    ctx.strokeStyle = pal[Math.floor(rng() * pal.length)] + '66';
+    ctx.lineWidth = 0.5 + rng() * 2;
+    ctx.stroke();
+    if (rng() > 0.7) {
+      ctx.beginPath();
+      const startA = rng() * Math.PI * 2;
+      ctx.arc(cx, cy, r + rng() * 15, startA, startA + rng() * Math.PI);
+      ctx.strokeStyle = pal[Math.floor(rng() * pal.length)] + 'aa';
+      ctx.lineWidth = 1 + rng() * 3;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawTree(pal) {
+  function branch(x, y, angle, len, depth) {
+    if (depth === 0 || len < 2) return;
+    const ex = x + Math.cos(angle) * len;
+    const ey = y - Math.sin(angle) * len;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey);
+    ctx.strokeStyle = pal[Math.min(depth, pal.length-1)] + 'cc';
+    ctx.lineWidth = depth * 0.8;
+    ctx.stroke();
+    const spread = 0.3 + rng() * 0.4;
+    branch(ex, ey, angle + spread, len * (0.65 + rng() * 0.1), depth - 1);
+    branch(ex, ey, angle - spread, len * (0.65 + rng() * 0.1), depth - 1);
+    if (rng() > 0.6) branch(ex, ey, angle, len * 0.7, depth - 1);
+  }
+  branch(W/2, H, Math.PI/2, H * 0.22, 12);
+}
+
+function drawMandala(pal) {
+  const cx = W/2, cy = H/2;
+  const arms = 8 + Math.floor(rng() * 8);
+  ctx.save(); ctx.translate(cx, cy);
+  for (let a = 0; a < arms; a++) {
+    ctx.save(); ctx.rotate((a / arms) * Math.PI * 2);
+    for (let r = 20; r < W/2; r += 18 + rng()*12) {
+      const size = 3 + rng() * (r * 0.06);
+      const shape = Math.floor(rng() * 4);
+      ctx.fillStyle = pal[Math.floor(rng() * pal.length)] + '99';
+      ctx.beginPath();
+      if (shape === 0) ctx.arc(0, -r, size, 0, Math.PI * 2);
+      else if (shape === 1) { ctx.moveTo(0, -r-size); ctx.lineTo(size, -r+size); ctx.lineTo(-size, -r+size); }
+      else if (shape === 2) ctx.rect(-size/2, -r-size/2, size, size);
+      else { ctx.moveTo(0,-r-size); ctx.lineTo(size*0.8,-r); ctx.lineTo(0,-r+size*0.5); ctx.lineTo(-size*0.8,-r); }
+      ctx.fill();
+      if (a === 0) {
+        ctx.beginPath(); ctx.arc(0, -r, r * 0.01 + 1, 0, Math.PI * 2);
+        ctx.fillStyle = pal[0] + '44'; ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawVoronoi(pal) {
+  const pts = Array.from({length: 30 + Math.floor(rng()*20)}, () => [rng()*W, rng()*H]);
+  const pxData = ctx.createImageData(W, H);
+  for (let y = 0; y < H; y += 2) {
+    for (let x = 0; x < W; x += 2) {
+      let minD = Infinity, closest = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const d = (x-pts[i][0])**2 + (y-pts[i][1])**2;
+        if (d < minD) { minD = d; closest = i; }
+      }
+      const colorIdx = closest % pal.length;
+      const c = parseInt(pal[colorIdx].slice(1), 16);
+      const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+      const idx = (y * W + x) * 4;
+      pxData.data[idx] = r; pxData.data[idx+1] = g; pxData.data[idx+2] = b; pxData.data[idx+3] = 180;
+      const idx2 = ((y+1) * W + x) * 4;
+      pxData.data[idx2] = r; pxData.data[idx2+1] = g; pxData.data[idx2+2] = b; pxData.data[idx2+3] = 180;
+    }
+  }
+  ctx.putImageData(pxData, 0, 0);
+  // edges
+  pts.forEach(([x,y]) => {
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI*2);
+    ctx.fillStyle = '#00000033'; ctx.fill();
+  });
+}
+
+function noise2D(x, y) {
+  function fade(t) { return t*t*t*(t*(t*6-15)+10); }
+  function lerp(a,b,t) { return a+t*(b-a); }
+  function grad(h,x,y) { return (h&1?x:-x)+(h&2?y:-y); }
+  const X=Math.floor(x)&255, Y=Math.floor(y)&255;
+  const xf=x-Math.floor(x), yf=y-Math.floor(y);
+  const u=fade(xf), v=fade(yf);
+  const a=(X+Y)%256, b=(X+1+Y)%256, c=(X+Y+1)%256, d=(X+1+Y+1)%256;
+  return lerp(lerp(grad(a,xf,yf),grad(b,xf-1,yf),u), lerp(grad(c,xf,yf-1),grad(d,xf-1,yf-1),u), v);
+}
+
+function savePiece() {
+  const link = document.createElement('a');
+  link.download = `generative-${pieceNum}-${seed}.png`;
+  link.href = canvas.toDataURL();
+  link.click();
+}
+
+canvas.addEventListener('click', generate);
+generate();
+</script>
+</body>
+</html>

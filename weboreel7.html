@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEMORY THREAD — A Life in Moments</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--sepia:#f2ede4;--ink:#1a1510;--rust:#8b3a1a;--slate:#2a3040;--gold:#c8962a;--fade:rgba(26,21,16,0.6)}
+body{background:var(--ink);overflow-x:hidden;cursor:none}
+#cursor{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:difference}
+#cursor-inner{width:10px;height:10px;border-radius:50%;background:var(--sepia)}
+#cursor-orbit{position:fixed;z-index:9998;pointer-events:none;transform:translate(-50%,-50%)}
+#cursor-orbit svg{animation:orbitSpin 4s linear infinite}
+@keyframes orbitSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* FIXED BG */
+#fixed-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+#bg-canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+
+/* THREAD LINE */
+#thread-line{position:fixed;left:50%;top:0;width:1px;height:100%;z-index:5;pointer-events:none;transform:translateX(-50%)}
+#thread-line::before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(to bottom,transparent,var(--gold) 20%,var(--gold) 80%,transparent)}
+
+/* SCROLL CONTAINER */
+#scroll-wrap{position:relative;z-index:10}
+
+/* EPOCH - full viewport sections */
+.epoch{position:relative;min-height:100vh;display:flex;align-items:center;padding:80px 0;overflow:hidden}
+.epoch:nth-child(even) .epoch-inner{flex-direction:row-reverse}
+.epoch-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:80px;padding:0 60px;width:100%}
+.epoch-text{flex:1;z-index:2}
+.epoch-visual{flex:1;z-index:2;height:400px;position:relative}
+
+/* TEXT STYLES */
+.epoch-number{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:var(--gold);margin-bottom:16px;opacity:0.7}
+.epoch-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2.5rem,6vw,5rem);line-height:1;color:var(--sepia);font-weight:300;margin-bottom:20px}
+.epoch-date{font-family:'DM Mono',monospace;font-size:0.7rem;color:rgba(242,237,228,0.4);margin-bottom:16px;letter-spacing:0.2em}
+.epoch-body{font-family:'Cormorant Garamond',serif;font-size:1.1rem;line-height:1.9;color:rgba(242,237,228,0.75);font-style:italic}
+.epoch-quote{border-left:2px solid var(--gold);padding-left:20px;margin-top:20px;font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-style:italic;color:var(--sepia);line-height:1.6}
+
+/* THREAD NODES */
+.thread-node{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;border:2px solid var(--gold);background:var(--ink);z-index:20;cursor:pointer}
+.thread-node::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:var(--gold)}
+
+/* 3D CANVASES */
+.epoch-canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+
+/* PARALLAX LAYERS */
+.parallax-text{position:absolute;font-family:'Cormorant Garamond',serif;font-style:italic;color:rgba(242,237,228,0.04);font-size:8vw;white-space:nowrap;pointer-events:none;z-index:1}
+
+/* ANIMATED ELEMENTS */
+.epoch-elem{opacity:0;transform:translateY(40px);transition:opacity 1s ease,transform 1s ease}
+.epoch-elem.visible{opacity:1;transform:translateY(0)}
+.epoch-elem:nth-child(2){transition-delay:0.2s}
+.epoch-elem:nth-child(3){transition-delay:0.4s}
+.epoch-elem:nth-child(4){transition-delay:0.6s}
+
+/* DIVIDERS */
+.epoch-divider{height:2px;background:linear-gradient(to right,transparent,var(--gold),transparent);margin:40px 0;opacity:0.3}
+
+/* PROGRESS */
+#memory-progress{position:fixed;left:20px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:10px}
+.mem-pip{width:4px;height:30px;background:rgba(242,237,228,0.1);cursor:pointer;transition:all 0.3s;border-radius:2px}
+.mem-pip.active{background:var(--gold);height:40px}
+
+/* YEAR INDICATOR */
+#year-display{position:fixed;right:30px;top:50%;transform:translateY(-50%);z-index:30;text-align:right}
+#year-num{font-family:'Cormorant Garamond',serif;font-size:4rem;color:rgba(242,237,228,0.08);font-weight:300;line-height:1;transition:all 0.8s}
+#year-label{font-family:'DM Mono',monospace;font-size:0.6rem;color:rgba(200,150,42,0.4);letter-spacing:0.2em}
+
+/* SCROLL HINT */
+#scroll-hint2{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:30;text-align:center;animation:hintFade 3s ease infinite}
+@keyframes hintFade{0%,100%{opacity:0.2}50%{opacity:0.7}}
+#scroll-hint2 span{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.25em;color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="cursor"><div id="cursor-inner"></div></div>
+<div id="cursor-orbit">
+  <svg width="40" height="40" viewBox="0 0 40 40">
+    <ellipse cx="20" cy="20" rx="18" ry="8" stroke="rgba(200,150,42,0.25)" stroke-width="0.5" fill="none"/>
+    <circle cx="38" cy="20" r="2" fill="rgba(200,150,42,0.6)"/>
+  </svg>
+</div>
+
+<div id="fixed-bg"><canvas id="bg-canvas"></canvas></div>
+<div id="thread-line"></div>
+
+<div id="memory-progress"></div>
+<div id="year-display"><div id="year-num">0000</div><div id="year-label">MEMORY</div></div>
+
+<div id="scroll-wrap">
+
+<!-- EPOCH 0: TITLE -->
+<div class="epoch" id="ep0" style="min-height:100vh">
+  <div style="width:100%;text-align:center;padding:0 20px">
+    <div class="parallax-text" style="top:10%;left:-5%">MEMORY</div>
+    <div class="epoch-elem" style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.4em;color:var(--gold);margin-bottom:20px">MEMORY THREAD</div>
+    <h1 class="epoch-elem" style="font-family:'Cormorant Garamond',serif;font-size:clamp(5rem,15vw,12rem);color:var(--sepia);font-weight:300;line-height:0.9;letter-spacing:-0.02em">A LIFE<br><em>IN MOMENTS</em></h1>
+    <div class="epoch-elem" style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.2rem;color:rgba(242,237,228,0.5);margin-top:30px;max-width:40ch;margin-left:auto;margin-right:auto;line-height:1.8">Scroll through the memory of a soul who dared to live fully — the triumphs, the losses, the ordinary moments that turned out to be everything.</div>
+  </div>
+</div>
+
+<!-- EPOCH 1 -->
+<div class="epoch" id="ep1">
+  <div class="thread-node"></div>
+  <div class="epoch-inner">
+    <div class="epoch-text">
+      <div class="epoch-number epoch-elem">MEMORY 01</div>
+      <div class="epoch-date epoch-elem">YEAR ONE — ARRIVAL</div>
+      <h2 class="epoch-title epoch-elem">The First Breath</h2>
+      <p class="epoch-body epoch-elem">Before there was language, there was sensation. Warmth. Light. The overwhelming rush of existing. The protagonist arrived not as a character but as pure potential — a node in a web of relationships that had not yet been mapped.</p>
+      <blockquote class="epoch-quote epoch-elem">"I did not choose to begin, yet I am grateful the choice was made."</blockquote>
+    </div>
+    <div class="epoch-visual"><canvas class="epoch-canvas" id="ec1" data-scene="birth"></canvas></div>
+  </div>
+</div>
+
+<!-- EPOCH 2 -->
+<div class="epoch" id="ep2">
+  <div class="thread-node"></div>
+  <div class="epoch-inner">
+    <div class="epoch-text">
+      <div class="epoch-number epoch-elem">MEMORY 02</div>
+      <div class="epoch-date epoch-elem">YEAR TWELVE — AWAKENING</div>
+      <h2 class="epoch-title epoch-elem">The Question</h2>
+      <p class="epoch-body epoch-elem">There was an afternoon — unremarkable by any external measure — when the protagonist looked up from an ordinary task and understood, with sudden and devastating clarity, that they were mortal. That this would end. The terror lasted three heartbeats. Then came something stranger: freedom.</p>
+      <blockquote class="epoch-quote epoch-elem">"Finitude is not tragedy. It is focus."</blockquote>
+    </div>
+    <div class="epoch-visual"><canvas class="epoch-canvas" id="ec2" data-scene="question"></canvas></div>
+  </div>
+</div>
+
+<!-- EPOCH 3 -->
+<div class="epoch" id="ep3">
+  <div class="thread-node"></div>
+  <div class="epoch-inner">
+    <div class="epoch-text">
+      <div class="epoch-number epoch-elem">MEMORY 03</div>
+      <div class="epoch-date epoch-elem">YEAR TWENTY-THREE — CONNECTION</div>
+      <h2 class="epoch-title epoch-elem">The Meeting</h2>
+      <p class="epoch-body epoch-elem">They say love happens in an instant. It does not. It accumulates — a series of small recognitions that coalesce into something too large to hold. The protagonist met their defining relationship not with fanfare but with a look across a room that said: I see what you are trying to hide, and I find it beautiful.</p>
+      <blockquote class="epoch-quote epoch-elem">"To be truly seen is the most dangerous thing. It is also the only cure."</blockquote>
+    </div>
+    <div class="epoch-visual"><canvas class="epoch-canvas" id="ec3" data-scene="connection"></canvas></div>
+  </div>
+</div>
+
+<!-- EPOCH 4 -->
+<div class="epoch" id="ep4">
+  <div class="thread-node"></div>
+  <div class="epoch-inner">
+    <div class="epoch-text">
+      <div class="epoch-number epoch-elem">MEMORY 04</div>
+      <div class="epoch-date epoch-elem">YEAR THIRTY-ONE — LOSS</div>
+      <h2 class="epoch-title epoch-elem">The Fracture</h2>
+      <p class="epoch-body epoch-elem">Loss does not arrive like a storm. It arrives like a tide — gradual, irresistible, and leaving the landscape permanently altered. In the year of fracture, the protagonist learned that grief is not the absence of a person. It is their presence, rearranged into new and difficult shapes.</p>
+      <blockquote class="epoch-quote epoch-elem">"What breaks you is not the loss. It is the continued world."</blockquote>
+    </div>
+    <div class="epoch-visual"><canvas class="epoch-canvas" id="ec4" data-scene="fracture"></canvas></div>
+  </div>
+</div>
+
+<!-- EPOCH 5 -->
+<div class="epoch" id="ep5">
+  <div class="thread-node"></div>
+  <div class="epoch-inner">
+    <div class="epoch-text">
+      <div class="epoch-number epoch-elem">MEMORY 05</div>
+      <div class="epoch-date epoch-elem">YEAR FORTY-FOUR — RETURN</div>
+      <h2 class="epoch-title epoch-elem">The Reconciliation</h2>
+      <p class="epoch-body epoch-elem">At forty-four, standing in a room unchanged since childhood, the protagonist understood something about time that cannot be taught. The past is not gone. It is present in a different register — audible if you know how to listen. They stood very still. They listened.</p>
+      <blockquote class="epoch-quote epoch-elem">"The child you were is still inside this room. You simply grew large enough to contain them."</blockquote>
+    </div>
+    <div class="epoch-visual"><canvas class="epoch-canvas" id="ec5" data-scene="return"></canvas></div>
+  </div>
+</div>
+
+<!-- EPOCH 6: END -->
+<div class="epoch" id="ep6" style="min-height:100vh">
+  <div style="width:100%;text-align:center;padding:0 20px">
+    <div class="epoch-elem" style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.4em;color:var(--gold);margin-bottom:20px">MEMORY COMPLETE</div>
+    <h2 class="epoch-elem" style="font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,8vw,6rem);color:var(--sepia);font-weight:300;line-height:1.1;font-style:italic">Every moment<br>still exists</h2>
+    <p class="epoch-elem" style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.2rem;color:rgba(242,237,228,0.5);margin-top:30px;max-width:35ch;margin-left:auto;margin-right:auto;line-height:1.8">Somewhere, in the permanent record of what has occurred, all of this is still happening. You have not reached the end of the story. You have reached the point where the story becomes you.</p>
+  </div>
+</div>
+
+</div>
+
+<div id="scroll-hint2"><span>↓ SCROLL THROUGH MEMORY ↓</span></div>
+
+<script>
+// CURSOR
+let mx=W2=window.innerWidth/2,my=W2;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+const cur=document.getElementById('cursor'),curO=document.getElementById('cursor-orbit');
+let ox=mx,oy=my;
+setInterval(()=>{ox+=(mx-ox)*0.1;oy+=(my-oy)*0.1;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+  curO.style.left=ox+'px';curO.style.top=oy+'px';
+},16);
+
+// BG CANVAS
+const bgC=document.getElementById('bg-canvas');
+const bgCtx=bgC.getContext('2d');
+bgC.width=window.innerWidth;bgC.height=window.innerHeight;
+window.addEventListener('resize',()=>{bgC.width=window.innerWidth;bgC.height=window.innerHeight});
+
+// Stars/particles
+const bgParts=Array.from({length:120},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,r:Math.random()*1.5,alpha:Math.random()*0.4+0.1,speed:Math.random()*0.003}));
+let bgT=0;
+function drawBG(){
+  bgT+=0.01;
+  const W=bgC.width,H=bgC.height;
+  const sp=window.scrollY/(document.body.scrollHeight-H);
+  bgCtx.clearRect(0,0,W,H);
+  const bg=bgCtx.createLinearGradient(0,0,0,H);
+  const h1=Math.floor(20+sp*30),h2=Math.floor(10+sp*15);
+  bg.addColorStop(0,`hsl(30,${h1}%,${h2}%)`);bg.addColorStop(1,`hsl(20,${h2}%,${h1*0.5}%)`);
+  bgCtx.fillStyle=bg;bgCtx.fillRect(0,0,W,H);
+  bgParts.forEach(p=>{
+    p.alpha=Math.sin(bgT*p.speed*100+p.x)*0.2+0.2;
+    bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bgCtx.fillStyle=`rgba(200,150,42,${p.alpha})`;bgCtx.fill();
+  });
+  requestAnimationFrame(drawBG);
+}
+drawBG();
+
+// 3D EPOCH CANVASES
+const scenes={
+  birth:(ctx,W,H,t)=>{
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<8;i++){
+      const r=(t*30+i*50)%250;
+      const a=1-r/250;
+      ctx.beginPath();ctx.arc(W/2,H/2,r,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(200,150,42,${a*0.4})`;ctx.lineWidth=1;ctx.stroke();
+    }
+    const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,80);
+    g.addColorStop(0,'rgba(255,220,150,0.3)');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  },
+  question:(ctx,W,H,t)=>{
+    ctx.clearRect(0,0,W,H);
+    // Geometric 3D box
+    const cx=W/2,cy=H/2,size=80;
+    const rx=t*0.8,ry=t*1.2;
+    function proj3d(x,y,z){const cy2=Math.cos(ry),sy2=Math.sin(ry);const cx2=Math.cos(rx),sx2=Math.sin(rx);const lx=x*cy2+z*sy2;const lz=-x*sy2+z*cy2;const ly=y*cx2-lz*sx2;const lz2=y*sx2+lz*cx2;const s=300/(300+lz2);return{x:cx+lx*s,y:cy-ly*s}}
+    const pts=[[-1,-1,-1],[-1,-1,1],[-1,1,-1],[-1,1,1],[1,-1,-1],[1,-1,1],[1,1,-1],[1,1,1]].map(([x,y,z])=>proj3d(x*size,y*size,z*size));
+    const edges=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+    ctx.strokeStyle='rgba(200,150,42,0.5)';ctx.lineWidth=1;
+    edges.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(pts[a].x,pts[a].y);ctx.lineTo(pts[b].x,pts[b].y);ctx.stroke()});
+  },
+  connection:(ctx,W,H,t)=>{
+    ctx.clearRect(0,0,W,H);
+    const pts=Array.from({length:6},(_,i)=>{const a=t*0.5+i*Math.PI/3;return{x:W/2+Math.cos(a)*100,y:H/2+Math.sin(a)*60}});
+    pts.forEach((p,i)=>{
+      pts.forEach((q,j)=>{if(i<j){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle='rgba(200,150,42,0.2)';ctx.lineWidth=0.5;ctx.stroke()}});
+      ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fillStyle='rgba(200,150,42,0.6)';ctx.fill();
+    });
+  },
+  fracture:(ctx,W,H,t)=>{
+    ctx.clearRect(0,0,W,H);
+    const cx=W/2,cy=H/2;
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2+t*0.1;
+      const r=50+Math.sin(t*2+i)*30;
+      const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*0.6;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);
+      ctx.strokeStyle=`rgba(139,58,26,${0.4+Math.sin(t+i)*0.2})`;ctx.lineWidth=1;ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='rgba(200,150,42,0.4)';ctx.fill();
+    }
+  },
+  return:(ctx,W,H,t)=>{
+    ctx.clearRect(0,0,W,H);
+    // Spiral
+    ctx.beginPath();
+    for(let a=0;a<Math.PI*8;a+=0.05){
+      const r=a*8;const x=W/2+Math.cos(a+t*0.3)*r;const y=H/2+Math.sin(a+t*0.3)*r*0.5;
+      a===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle='rgba(200,150,42,0.3)';ctx.lineWidth=1;ctx.stroke();
+  }
+};
+
+const epochCanvases=document.querySelectorAll('.epoch-canvas');
+const epochTimers={};
+epochCanvases.forEach(c=>{
+  const scene=c.dataset.scene;
+  const ctx=c.getContext('2d');
+  let t=0;
+  function loop(){
+    c.width=c.offsetWidth;c.height=c.offsetHeight;
+    if(scenes[scene])scenes[scene](ctx,c.width,c.height,t);
+    t+=0.02;epochTimers[scene]=requestAnimationFrame(loop);
+  }
+  loop();
+});
+
+// SCROLL ANIMATIONS
+const epochs=document.querySelectorAll('.epoch');
+const elems=document.querySelectorAll('.epoch-elem');
+const years=['∞','YEAR ONE','YEAR TWELVE','YEAR TWENTY-THREE','YEAR THIRTY-ONE','YEAR FORTY-FOUR','PRESENT'];
+
+// Memory progress pips
+const memProg=document.getElementById('memory-progress');
+epochs.forEach((_,i)=>{
+  const pip=document.createElement('div');pip.className='mem-pip';pip.dataset.idx=i;
+  pip.addEventListener('click',()=>epochs[i].scrollIntoView({behavior:'smooth'}));
+  memProg.appendChild(pip);
+});
+
+function onScroll(){
+  const sy=window.scrollY,wh=window.innerHeight;
+  // Scroll hint
+  if(sy>100)document.getElementById('scroll-hint2').style.opacity='0';
+  
+  // Parallax bg texts
+  document.querySelectorAll('.parallax-text').forEach(t=>{t.style.transform=`translateY(${sy*0.3}px)`});
+  
+  // Active epoch
+  let activeEp=0;
+  epochs.forEach((ep,i)=>{
+    const rect=ep.getBoundingClientRect();
+    if(rect.top<wh*0.5)activeEp=i;
+    // Scroll-driven transforms
+    const progress=1-Math.max(0,Math.min(1,rect.top/wh));
+    const scaleVal=0.95+progress*0.05;
+    ep.style.transform=`scale(${scaleVal})`;
+    ep.style.opacity=Math.max(0.2,progress);
+  });
+  
+  // Update pips
+  document.querySelectorAll('.mem-pip').forEach((p,i)=>p.classList.toggle('active',i===activeEp));
+  // Update year
+  document.getElementById('year-num').textContent=years[activeEp]||'';
+  
+  // Reveal elements
+  elems.forEach(el=>{
+    const rect=el.getBoundingClientRect();
+    el.classList.toggle('visible',rect.top<wh*0.85);
+  });
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+onScroll();
+</script>
+</body>
+</html>

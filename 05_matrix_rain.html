@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Rain</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100;400&family=VT323&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; overflow: hidden; font-family: 'VT323', monospace; }
+  canvas { display: block; }
+  #overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10; pointer-events: none;
+  }
+  #message {
+    font-family: 'VT323', monospace; font-size: 4rem;
+    color: #00ff41; text-shadow: 0 0 20px #00ff41, 0 0 40px #00ff41;
+    letter-spacing: 8px; opacity: 0; transition: opacity 0.5s;
+    text-align: center; line-height: 1.2;
+    text-transform: uppercase;
+  }
+  #ui {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; gap: 10px; align-items: center;
+  }
+  .btn {
+    background: transparent; border: 1px solid #00ff4133;
+    color: #00ff41; font-family: 'VT323', monospace;
+    font-size: 1.1rem; letter-spacing: 3px; padding: 6px 18px;
+    cursor: pointer; transition: all 0.3s; text-transform: uppercase;
+  }
+  .btn:hover { background: #00ff4122; border-color: #00ff41; box-shadow: 0 0 10px #00ff4144; }
+  .btn.active { background: #00ff4133; box-shadow: 0 0 15px #00ff4155; }
+  #stats {
+    position: fixed; top: 20px; right: 20px; z-index: 20;
+    color: #00ff4166; font-size: 1rem; letter-spacing: 2px; text-align: right;
+    font-family: 'VT323', monospace;
+  }
+  #decode-box {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 20; display: none;
+    background: rgba(0,0,0,0.85); border: 1px solid #00ff4166;
+    padding: 30px 40px; text-align: center;
+    box-shadow: 0 0 30px #00ff4133;
+  }
+  #decode-text { font-size: 1.8rem; color: #00ff41; letter-spacing: 4px; word-break: break-all; min-width: 300px; }
+  #decode-label { font-size: 0.9rem; color: #00ff4166; letter-spacing: 3px; margin-bottom: 12px; }
+  #input-area {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; gap: 8px;
+  }
+  #msg-input {
+    background: transparent; border: 1px solid #00ff4166;
+    color: #00ff41; font-family: 'VT323', monospace; font-size: 1.2rem;
+    padding: 8px 16px; outline: none; width: 280px; letter-spacing: 2px;
+  }
+  #msg-input::placeholder { color: #00ff4133; }
+  #msg-input:focus { border-color: #00ff41; box-shadow: 0 0 10px #00ff4133; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="overlay"><div id="message"></div></div>
+<div id="decode-box">
+  <div id="decode-label">DECODED</div>
+  <div id="decode-text"></div>
+</div>
+<div id="stats">
+  <div>COLUMNS: <span id="col-count">0</span></div>
+  <div>DROPS: <span id="drop-count">0</span></div>
+</div>
+<div id="input-area">
+  <input type="text" id="msg-input" placeholder="ENCODE A MESSAGE..." maxlength="30">
+  <button class="btn" onclick="encodeMessage()">ENCODE</button>
+</div>
+<div id="ui">
+  <button class="btn active" onclick="setColor('green')">GREEN</button>
+  <button class="btn" onclick="setColor('blue')">BLUE</button>
+  <button class="btn" onclick="setColor('gold')">GOLD</button>
+  <button class="btn" onclick="setColor('red')">RED</button>
+  <button class="btn" onclick="setSpeed(-1)">SLOW</button>
+  <button class="btn" onclick="setSpeed(1)">FAST</button>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, cols, drops, fontSize = 16, speed = 1, animId;
+let rainColor = '#00ff41', glowColor = '#00ff41';
+let encodedMsg = null, encodePositions = [];
+
+const katakana = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*()[]{}|<>?';
+const chars = katakana + latin;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cols = Math.floor(W / fontSize);
+  drops = Array(cols).fill(1).map(() => Math.random() * -H/fontSize);
+  document.getElementById('col-count').textContent = cols;
+}
+resize(); window.addEventListener('resize', resize);
+
+function setColor(c) {
+  const map = { green: '#00ff41', blue: '#00bfff', gold: '#ffd700', red: '#ff3131' };
+  rainColor = map[c]; glowColor = map[c];
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+let speedVal = 1;
+function setSpeed(d) { speedVal = Math.max(0.3, Math.min(3, speedVal + d * 0.5)); }
+
+function encodeMessage() {
+  const input = document.getElementById('msg-input').value.toUpperCase().trim();
+  if (!input) return;
+  encodedMsg = input;
+  encodePositions = Array.from({length: input.length}, (_, i) => ({
+    col: Math.floor(Math.random() * cols),
+    row: Math.floor(Math.random() * (H/fontSize)),
+    revealed: false,
+    timer: i * 15
+  }));
+  // Decode display
+  let revealed = '';
+  let dTimer = 0;
+  const box = document.getElementById('decode-box');
+  const dtxt = document.getElementById('decode-text');
+  box.style.display = 'block';
+  let chars2 = '';
+  const iv = setInterval(() => {
+    dTimer++;
+    chars2 = input.split('').map((ch, i) => dTimer > i * 10 + 30 ? ch : chars[Math.floor(Math.random()*chars.length)]).join(' ');
+    dtxt.textContent = chars2;
+    if (dTimer > input.length * 10 + 60) {
+      dtxt.textContent = input.split('').join(' ');
+      clearInterval(iv);
+      setTimeout(() => { box.style.display = 'none'; encodedMsg = null; }, 3000);
+    }
+  }, 50);
+  document.getElementById('msg-input').value = '';
+}
+
+const messages = ['WAKE UP', 'THE MATRIX', 'FOLLOW', 'THE WHITE', 'RABBIT', 'KNOCK KNOCK', 'HELLO WORLD'];
+let msgTimer = 0, showMsgTimer = 0;
+const msgEl = document.getElementById('message');
+
+function showMessage(txt) {
+  msgEl.textContent = txt; msgEl.style.opacity = '1';
+  clearTimeout(showMsgTimer);
+  showMsgTimer = setTimeout(() => msgEl.style.opacity = '0', 2500);
+}
+
+let frame = 0;
+function draw() {
+  animId = requestAnimationFrame(draw);
+  frame++;
+  if (frame % Math.round(3 / speedVal) !== 0) return;
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.font = `${fontSize}px VT323`;
+  document.getElementById('drop-count').textContent = drops.filter(d => d > 0 && d < H/fontSize).length;
+
+  for (let i = 0; i < drops.length; i++) {
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    const y = drops[i] * fontSize;
+    const isHead = Math.random() > 0.98;
+
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = isHead ? 8 : 0;
+    ctx.fillStyle = isHead ? '#fff' : rainColor;
+    ctx.globalAlpha = isHead ? 1 : 0.7 + Math.random() * 0.3;
+    ctx.fillText(char, i * fontSize, y);
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    if (y > H && Math.random() > 0.975) drops[i] = 0;
+    else drops[i] += 0.5;
+  }
+
+  msgTimer++;
+  if (msgTimer > 400) {
+    showMessage(messages[Math.floor(Math.random() * messages.length)]);
+    msgTimer = 0;
+  }
+}
+
+canvas.addEventListener('click', e => {
+  const col = Math.floor(e.clientX / fontSize);
+  drops[col] = 0;
+  showMessage(messages[Math.floor(Math.random() * messages.length)]);
+});
+
+draw();
+</script>
+</body>
+</html>

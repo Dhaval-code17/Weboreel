@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Particle Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000510; overflow: hidden; font-family: 'Share Tech Mono', monospace; cursor: none; }
+  canvas { display: block; }
+  #ui {
+    position: fixed; top: 30px; left: 30px; z-index: 10;
+    color: #00ffcc; text-shadow: 0 0 10px #00ffcc;
+  }
+  h1 { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 900; letter-spacing: 4px; margin-bottom: 8px; }
+  #subtitle { font-size: 0.65rem; letter-spacing: 3px; color: #005544; text-transform: uppercase; margin-bottom: 24px; }
+  .stat { font-size: 0.7rem; letter-spacing: 2px; margin: 4px 0; color: #00aa88; }
+  .stat span { color: #00ffcc; }
+  #controls {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 12px; z-index: 10;
+  }
+  .btn {
+    background: transparent; border: 1px solid #00ffcc33;
+    color: #00ffcc; font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 2px; padding: 10px 20px;
+    cursor: pointer; transition: all 0.3s; text-transform: uppercase;
+    box-shadow: 0 0 10px #00ffcc11;
+  }
+  .btn:hover { background: #00ffcc22; border-color: #00ffcc; box-shadow: 0 0 20px #00ffcc44; }
+  .btn.active { background: #00ffcc33; border-color: #00ffcc; }
+  #cursor {
+    position: fixed; width: 20px; height: 20px; pointer-events: none; z-index: 100;
+    transform: translate(-50%, -50%);
+  }
+  #cursor::before {
+    content: ''; display: block; width: 100%; height: 100%;
+    border: 1px solid #00ffcc; border-radius: 50%;
+    animation: pulse 1.5s ease-in-out infinite;
+    box-shadow: 0 0 8px #00ffcc;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } }
+  #mode-label {
+    position: fixed; top: 30px; right: 30px; z-index: 10;
+    color: #00ffcc44; font-size: 0.6rem; letter-spacing: 3px; text-align: right;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>UNIVERSE</h1>
+  <div id="subtitle">Particle Simulation Engine</div>
+  <div class="stat">PARTICLES: <span id="pcount">0</span></div>
+  <div class="stat">MODE: <span id="modestat">ATTRACT</span></div>
+  <div class="stat">FPS: <span id="fps">60</span></div>
+</div>
+<div id="controls">
+  <button class="btn active" onclick="setMode('attract')">ATTRACT</button>
+  <button class="btn" onclick="setMode('repel')">REPEL</button>
+  <button class="btn" onclick="setMode('vortex')">VORTEX</button>
+  <button class="btn" onclick="setMode('explode')">EXPLODE</button>
+  <button class="btn" onclick="clearParticles()">CLEAR</button>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const cursor = document.getElementById('cursor');
+
+let W, H, particles = [], mouse = {x: W/2, y: H/2, down: false};
+let mode = 'attract', frameCount = 0, lastFps = 0, animId;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor(x, y) {
+    this.x = x || Math.random() * W;
+    this.y = y || Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 2;
+    this.vy = (Math.random() - 0.5) * 2;
+    this.life = 1;
+    this.decay = 0.0005 + Math.random() * 0.001;
+    this.size = 1 + Math.random() * 2.5;
+    this.hue = 150 + Math.random() * 60;
+    this.trail = [];
+  }
+  update() {
+    const dx = mouse.x - this.x, dy = mouse.y - this.y;
+    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+    const force = Math.min(120 / (dist * dist), 3);
+    if (mode === 'attract') {
+      this.vx += (dx/dist) * force * 0.3;
+      this.vy += (dy/dist) * force * 0.3;
+    } else if (mode === 'repel') {
+      this.vx -= (dx/dist) * force * 0.5;
+      this.vy -= (dy/dist) * force * 0.5;
+    } else if (mode === 'vortex') {
+      this.vx += (dy/dist) * force * 0.4;
+      this.vy -= (dx/dist) * force * 0.4;
+    } else if (mode === 'explode') {
+      if (dist < 150) {
+        this.vx -= (dx/dist) * force * 1.5;
+        this.vy -= (dy/dist) * force * 1.5;
+      }
+    }
+    this.vx *= 0.97; this.vy *= 0.97;
+    this.trail.push({x: this.x, y: this.y});
+    if (this.trail.length > 12) this.trail.shift();
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < 0) { this.x = 0; this.vx *= -0.5; }
+    if (this.x > W) { this.x = W; this.vx *= -0.5; }
+    if (this.y < 0) { this.y = 0; this.vy *= -0.5; }
+    if (this.y > H) { this.y = H; this.vy *= -0.5; }
+    this.life -= this.decay;
+    return this.life > 0;
+  }
+  draw() {
+    const alpha = this.life;
+    ctx.save();
+    if (this.trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for (let i = 1; i < this.trail.length; i++) {
+        ctx.lineTo(this.trail[i].x, this.trail[i].y);
+      }
+      ctx.strokeStyle = `hsla(${this.hue}, 100%, 60%, ${alpha * 0.15})`;
+      ctx.lineWidth = this.size * 0.5;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 3);
+    grad.addColorStop(0, `hsla(${this.hue}, 100%, 80%, ${alpha})`);
+    grad.addColorStop(1, `hsla(${this.hue}, 100%, 50%, 0)`);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function spawnBurst(x, y, count = 15) {
+  for (let i = 0; i < count; i++) {
+    const p = new Particle(x, y);
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+    const speed = 1 + Math.random() * 4;
+    p.vx = Math.cos(angle) * speed;
+    p.vy = Math.sin(angle) * speed;
+    particles.push(p);
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('modestat').textContent = m.toUpperCase();
+}
+
+function clearParticles() { particles = []; }
+
+let lastTime = 0;
+function loop(ts) {
+  animId = requestAnimationFrame(loop);
+  const dt = ts - lastTime; lastTime = ts;
+  frameCount++;
+  if (ts - lastFps > 500) {
+    document.getElementById('fps').textContent = Math.round(frameCount * 2);
+    frameCount = 0; lastFps = ts;
+  }
+  ctx.fillStyle = 'rgba(0, 5, 16, 0.2)';
+  ctx.fillRect(0, 0, W, H);
+
+  // connection lines
+  const visible = particles.slice(-200);
+  ctx.save();
+  for (let i = 0; i < visible.length; i++) {
+    for (let j = i+1; j < visible.length; j++) {
+      const dx = visible[i].x - visible[j].x;
+      const dy = visible[i].y - visible[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < 80) {
+        ctx.beginPath();
+        ctx.moveTo(visible[i].x, visible[i].y);
+        ctx.lineTo(visible[j].x, visible[j].y);
+        ctx.strokeStyle = `rgba(0,255,180,${(1-d/80)*0.08})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+
+  particles = particles.filter(p => { p.update(); p.draw(); return true; });
+  if (mouse.down && particles.length < 2000) spawnBurst(mouse.x, mouse.y, 3);
+  if (particles.length > 2500) particles.splice(0, particles.length - 2500);
+  document.getElementById('pcount').textContent = particles.length;
+
+  // mouse glow
+  if (mouse.x) {
+    ctx.save();
+    const mg = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 80);
+    mg.addColorStop(0, 'rgba(0,255,180,0.08)');
+    mg.addColorStop(1, 'rgba(0,255,180,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+}
+
+// seed initial particles
+for (let i = 0; i < 300; i++) particles.push(new Particle());
+
+window.addEventListener('mousemove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+});
+window.addEventListener('mousedown', e => {
+  mouse.down = true;
+  spawnBurst(e.clientX, e.clientY, 25);
+});
+window.addEventListener('mouseup', () => mouse.down = false);
+canvas.addEventListener('click', e => spawnBurst(e.clientX, e.clientY, 20));
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

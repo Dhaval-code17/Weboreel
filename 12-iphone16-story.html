@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iPhone 16 — A New Chapter</title>
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@100;200;300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;1,300&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --black: #000000;
+    --white: #ffffff;
+    --gray-50: #f9f9f9;
+    --gray-100: #f0f0f0;
+    --gray-200: #e0e0e0;
+    --gray-400: #999;
+    --gray-600: #666;
+    --gray-800: #222;
+    --blue: #0071e3;
+    --blue-light: #2997ff;
+    --gold: #f5c842;
+    --teal: #30d5c8;
+    --pink: #ff6b8a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: auto; }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ─── HERO / ROTATION SECTION ─── */
+  #hero {
+    height: 400vh;
+    position: relative;
+  }
+
+  .hero-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 60%, #111 0%, #000 70%);
+  }
+
+  .hero-headline {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .hero-headline .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--blue-light);
+    margin-bottom: 12px;
+    opacity: 0;
+    animation: fadeUp 1s 0.3s forwards;
+  }
+
+  .hero-headline h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 10vw, 120px);
+    letter-spacing: 2px;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 0%, #aaa 50%, #fff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0;
+    animation: fadeUp 1s 0.5s forwards;
+  }
+
+  .hero-headline .sub {
+    font-size: 14px;
+    font-weight: 300;
+    color: #888;
+    letter-spacing: 1px;
+    margin-top: 8px;
+    opacity: 0;
+    animation: fadeUp 1s 0.7s forwards;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 6%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #555;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+    opacity: 0;
+    animation: fadeUp 1s 1.2s forwards;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, #555, transparent);
+    animation: scrollPulse 2s infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  .phone-stage {
+    position: relative;
+    width: 280px;
+    height: 560px;
+    transform-style: preserve-3d;
+    perspective: 1000px;
+  }
+
+  .phone-wrapper {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.05s linear;
+  }
+
+  /* SVG iPhone illustration */
+  .phone-svg-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .phone-svg-wrap svg {
+    filter: drop-shadow(0 40px 80px rgba(0,113,227,0.3)) drop-shadow(0 0 40px rgba(255,255,255,0.05));
+    transition: filter 0.3s;
+  }
+
+  .rotation-progress {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 10;
+  }
+
+  .rot-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #333;
+    transition: background 0.3s, transform 0.3s;
+  }
+
+  .rot-dot.active {
+    background: var(--blue-light);
+    transform: scale(1.5);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── PARTS SECTION ─── */
+  #parts {
+    background: #000;
+    padding: 0;
+  }
+
+  .part-block {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 5%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .part-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1s;
+    pointer-events: none;
+  }
+
+  .part-block.p1::before { background: radial-gradient(ellipse at 30% 50%, rgba(0,113,227,0.15) 0%, transparent 60%); }
+  .part-block.p2::before { background: radial-gradient(ellipse at 70% 50%, rgba(48,213,200,0.12) 0%, transparent 60%); }
+  .part-block.p3::before { background: radial-gradient(ellipse at 30% 50%, rgba(255,107,138,0.12) 0%, transparent 60%); }
+
+  .part-block.in-view::before { opacity: 1; }
+
+  .part-inner {
+    max-width: 1100px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .part-block.p2 .part-inner { direction: rtl; }
+  .part-block.p2 .part-text { direction: ltr; }
+  .part-block.p2 .part-visual { direction: ltr; }
+
+  .part-text {
+    opacity: 0;
+    transform: translateX(-40px);
+    transition: opacity 0.8s, transform 0.8s;
+  }
+
+  .part-block.p2 .part-text {
+    transform: translateX(40px);
+  }
+
+  .part-block.in-view .part-text {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .part-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    line-height: 1;
+    color: #111;
+    margin-bottom: -20px;
+  }
+
+  .part-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .p1 .part-tag { color: var(--blue-light); }
+  .p2 .part-tag { color: var(--teal); }
+  .p3 .part-tag { color: var(--pink); }
+
+  .part-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 5vw, 64px);
+    line-height: 1.05;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+
+  .part-desc {
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1.8;
+    color: #888;
+    max-width: 420px;
+  }
+
+  .part-desc strong {
+    color: #ccc;
+    font-weight: 400;
+  }
+
+  .spec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+  }
+
+  .spec-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+    border: 1px solid;
+  }
+
+  .p1 .spec-pill { border-color: rgba(0,113,227,0.4); color: var(--blue-light); background: rgba(0,113,227,0.08); }
+  .p2 .spec-pill { border-color: rgba(48,213,200,0.4); color: var(--teal); background: rgba(48,213,200,0.08); }
+  .p3 .spec-pill { border-color: rgba(255,107,138,0.4); color: var(--pink); background: rgba(255,107,138,0.08); }
+
+  .part-visual {
+    opacity: 0;
+    transform: translateX(40px) scale(0.95);
+    transition: opacity 0.8s 0.2s, transform 0.8s 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .part-block.p2 .part-visual {
+    transform: translateX(-40px) scale(0.95);
+  }
+
+  .part-block.in-view .part-visual {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  .feature-card {
+    background: #0a0a0a;
+    border: 1px solid #1a1a1a;
+    border-radius: 24px;
+    padding: 40px;
+    width: 100%;
+    max-width: 360px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  }
+
+  .feature-icon {
+    font-size: 48px;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .feature-stat {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .p1 .feature-stat { color: var(--blue-light); }
+  .p2 .feature-stat { color: var(--teal); }
+  .p3 .feature-stat { color: var(--pink); }
+
+  .feature-stat-label {
+    font-size: 12px;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .feature-bar-wrap {
+    margin-top: 16px;
+  }
+
+  .feature-bar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #666;
+  }
+
+  .feature-bar {
+    height: 3px;
+    background: #1a1a1a;
+    border-radius: 2px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .feature-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .part-block.in-view .feature-bar-fill {
+    width: var(--fill);
+  }
+
+  .p1 .feature-bar-fill { background: var(--blue-light); }
+  .p2 .feature-bar-fill { background: var(--teal); }
+  .p3 .feature-bar-fill { background: var(--pink); }
+
+  /* ─── COMPARISON TABLE ─── */
+  #comparison {
+    background: #000;
+    padding: 120px 5%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #comparison::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(255,255,255,0.02) 80px, rgba(255,255,255,0.02) 81px),
+      repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(255,255,255,0.02) 80px, rgba(255,255,255,0.02) 81px);
+    pointer-events: none;
+  }
+
+  .comp-header {
+    text-align: center;
+    margin-bottom: 64px;
+    position: relative;
+  }
+
+  .comp-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--blue-light);
+    margin-bottom: 16px;
+  }
+
+  .comp-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 7vw, 96px);
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #fff, #666);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .comp-sub {
+    font-size: 14px;
+    color: #555;
+    margin-top: 12px;
+    font-weight: 300;
+  }
+
+  .table-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+  }
+
+  thead tr {
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  th {
+    padding: 24px 20px;
+    text-align: center;
+    font-weight: 400;
+  }
+
+  th:first-child { text-align: left; }
+
+  .model-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .model-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+
+  .model-price {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 1px;
+  }
+
+  .model-badge {
+    font-size: 9px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 10px;
+    margin-top: 2px;
+  }
+
+  .badge-best { background: rgba(0,113,227,0.2); color: var(--blue-light); border: 1px solid rgba(0,113,227,0.3); }
+  .badge-value { background: rgba(48,213,200,0.15); color: var(--teal); border: 1px solid rgba(48,213,200,0.3); }
+  .badge-pro { background: rgba(245,200,66,0.15); color: var(--gold); border: 1px solid rgba(245,200,66,0.3); }
+
+  .col-highlight { background: rgba(0,113,227,0.04); border-left: 1px solid rgba(0,113,227,0.1); border-right: 1px solid rgba(0,113,227,0.1); }
+
+  tbody tr {
+    border-bottom: 1px solid #0f0f0f;
+    transition: background 0.2s;
+  }
+
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  td {
+    padding: 18px 20px;
+    text-align: center;
+    font-size: 14px;
+    color: #888;
+    font-weight: 300;
+  }
+
+  td:first-child {
+    text-align: left;
+    color: #555;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .check { color: #34c759; font-size: 16px; }
+  .cross { color: #333; font-size: 16px; }
+  .val-white { color: #fff; font-weight: 400; }
+  .val-accent { color: var(--blue-light); font-weight: 500; }
+
+  .section-group td:first-child {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: #333;
+    padding-top: 28px;
+    text-transform: uppercase;
+  }
+
+  .section-group td:not(:first-child) { content: ''; }
+
+  /* CTA */
+  .cta-section {
+    background: #000;
+    padding: 120px 5%;
+    text-align: center;
+    border-top: 1px solid #111;
+  }
+
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 100px);
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 24px;
+  }
+
+  .cta-title span {
+    background: linear-gradient(135deg, var(--blue-light), var(--teal));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .cta-sub {
+    font-size: 16px;
+    color: #555;
+    font-weight: 300;
+    margin-bottom: 48px;
+  }
+
+  .cta-btn {
+    display: inline-block;
+    padding: 16px 48px;
+    background: var(--blue);
+    color: #fff;
+    border-radius: 40px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: none;
+    transition: background 0.3s, transform 0.2s;
+    text-decoration: none;
+  }
+
+  .cta-btn:hover { background: var(--blue-light); transform: scale(1.03); }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.4s, backdrop-filter 0.4s;
+  }
+
+  nav.scrolled {
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid #111;
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: #fff;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: #888;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: #fff; }
+
+  /* Divider line */
+  .section-divider {
+    width: 1px;
+    height: 80px;
+    background: linear-gradient(to bottom, transparent, #222, transparent);
+    margin: 0 auto;
+  }
+
+  @media (max-width: 768px) {
+    .part-inner { grid-template-columns: 1fr; gap: 40px; }
+    .part-block.p2 .part-inner { direction: ltr; }
+    .nav-links { display: none; }
+    .part-number { font-size: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="nav-logo">iPhone 16</div>
+  <ul class="nav-links">
+    <li><a href="#hero">Overview</a></li>
+    <li><a href="#parts">Features</a></li>
+    <li><a href="#comparison">Compare</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-sticky" id="heroSticky">
+    <div class="hero-headline">
+      <p class="eyebrow">Apple Intelligence</p>
+      <h1>iPhone 16</h1>
+      <p class="sub">Built for what comes next. Scroll to explore.</p>
+    </div>
+
+    <div class="phone-stage" id="phoneStage">
+      <div class="phone-wrapper" id="phoneWrapper">
+        <div class="phone-svg-wrap">
+          <!-- iPhone 16 SVG illustration -->
+          <svg id="phoneSVG" width="260" height="520" viewBox="0 0 260 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Body -->
+            <rect x="10" y="10" width="240" height="500" rx="44" ry="44" fill="url(#bodyGrad)" />
+            <!-- Frame -->
+            <rect x="10" y="10" width="240" height="500" rx="44" ry="44" fill="none" stroke="url(#frameGrad)" stroke-width="2"/>
+            <!-- Screen -->
+            <rect x="20" y="20" width="220" height="480" rx="36" ry="36" fill="url(#screenGrad)"/>
+            <!-- Dynamic Island -->
+            <rect x="95" y="36" width="70" height="24" rx="12" fill="#000"/>
+            <!-- Camera in Dynamic Island -->
+            <circle cx="148" cy="48" r="8" fill="#0a0a0a" stroke="#1a1a1a" stroke-width="1"/>
+            <circle cx="148" cy="48" r="4" fill="#111"/>
+            <circle cx="148" cy="48" r="2" fill="#222"/>
+            <!-- Screen content: wallpaper glow -->
+            <radialGradient id="wallpaperGlow" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#0071e3" stop-opacity="0.6"/>
+              <stop offset="60%" stop-color="#000435" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="#000" stop-opacity="1"/>
+            </radialGradient>
+            <rect x="21" y="21" width="218" height="478" rx="35" fill="url(#wallpaperGlow)"/>
+            <!-- Time on screen -->
+            <text x="130" y="160" text-anchor="middle" fill="white" font-family="'DM Sans', sans-serif" font-size="64" font-weight="200" opacity="0.9">9:41</text>
+            <text x="130" y="188" text-anchor="middle" fill="#aaa" font-family="'DM Sans', sans-serif" font-size="14" font-weight="300">Tuesday, April 21</text>
+            <!-- Screen glow dots -->
+            <circle cx="80" cy="380" r="3" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="100" cy="380" r="3" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="120" cy="380" r="3" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="140" cy="380" r="3" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="160" cy="380" r="3" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="180" cy="380" r="3" fill="rgba(255,255,255,0.3)"/>
+            <!-- Notifications on screen -->
+            <rect x="30" y="220" width="200" height="60" rx="16" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            <circle cx="55" cy="250" r="14" fill="rgba(0,113,227,0.5)"/>
+            <text x="55" y="255" text-anchor="middle" fill="white" font-size="12">📷</text>
+            <rect x="77" y="238" width="90" height="8" rx="4" fill="rgba(255,255,255,0.4)"/>
+            <rect x="77" y="253" width="130" height="7" rx="3.5" fill="rgba(255,255,255,0.2)"/>
+            <rect x="77" y="264" width="100" height="7" rx="3.5" fill="rgba(255,255,255,0.15)"/>
+            <!-- Side buttons -->
+            <rect x="7" y="140" width="3" height="50" rx="1.5" fill="#2a2a2a"/>
+            <rect x="7" y="200" width="3" height="80" rx="1.5" fill="#2a2a2a"/>
+            <rect x="7" y="290" width="3" height="80" rx="1.5" fill="#2a2a2a"/>
+            <rect x="250" y="180" width="3" height="100" rx="1.5" fill="#2a2a2a"/>
+            <!-- Camera bump area -->
+            <rect x="30" y="428" width="200" height="56" rx="20" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+            <!-- Bottom bar -->
+            <rect x="95" y="488" width="70" height="4" rx="2" fill="rgba(255,255,255,0.3)"/>
+            <!-- Lens shine -->
+            <ellipse cx="80" cy="110" rx="18" ry="16" fill="url(#lensGrad1)"/>
+            <ellipse cx="80" cy="110" rx="10" ry="8" fill="#000" opacity="0.8"/>
+            <ellipse cx="80" cy="110" rx="6" ry="5" fill="#0a0a10"/>
+            <circle cx="75" cy="106" r="2" fill="rgba(255,255,255,0.4)"/>
+            <ellipse cx="140" cy="110" rx="18" ry="16" fill="url(#lensGrad2)"/>
+            <ellipse cx="140" cy="110" rx="10" ry="8" fill="#000" opacity="0.8"/>
+            <ellipse cx="140" cy="110" rx="6" ry="5" fill="#0a0a10"/>
+            <circle cx="135" cy="106" r="2" fill="rgba(255,255,255,0.4)"/>
+            <ellipse cx="200" cy="110" rx="18" ry="16" fill="url(#lensGrad3)"/>
+            <ellipse cx="200" cy="110" rx="10" ry="8" fill="#000" opacity="0.8"/>
+            <ellipse cx="200" cy="110" rx="6" ry="5" fill="#0a0a10"/>
+            <circle cx="195" cy="106" r="2" fill="rgba(255,255,255,0.4)"/>
+            <!-- Flash -->
+            <circle cx="110" cy="140" r="8" fill="url(#flashGrad)"/>
+            <defs>
+              <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1c1c1e"/>
+                <stop offset="50%" stop-color="#2c2c2e"/>
+                <stop offset="100%" stop-color="#1a1a1c"/>
+              </linearGradient>
+              <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4a4a4c"/>
+                <stop offset="50%" stop-color="#8a8a8c"/>
+                <stop offset="100%" stop-color="#3a3a3c"/>
+              </linearGradient>
+              <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#000020"/>
+                <stop offset="100%" stop-color="#000010"/>
+              </linearGradient>
+              <radialGradient id="lensGrad1" cx="40%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#3a3a4a"/>
+                <stop offset="100%" stop-color="#111118"/>
+              </radialGradient>
+              <radialGradient id="lensGrad2" cx="40%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#2a3a4a"/>
+                <stop offset="100%" stop-color="#0a1118"/>
+              </radialGradient>
+              <radialGradient id="lensGrad3" cx="40%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#3a2a4a"/>
+                <stop offset="100%" stop-color="#110a18"/>
+              </radialGradient>
+              <radialGradient id="flashGrad" cx="40%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#ffe080"/>
+                <stop offset="100%" stop-color="#cc9000"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="rotation-progress" id="rotProgress">
+      <div class="rot-dot active" id="dot0"></div>
+      <div class="rot-dot" id="dot1"></div>
+      <div class="rot-dot" id="dot2"></div>
+      <div class="rot-dot" id="dot3"></div>
+    </div>
+
+    <div class="scroll-hint" id="scrollHint">
+      <div class="scroll-line"></div>
+      SCROLL
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- PARTS SECTION -->
+<section id="parts">
+
+  <!-- Part 1: Camera System -->
+  <div class="part-block p1" data-part="1">
+    <div class="part-inner">
+      <div class="part-text">
+        <div class="part-number">01</div>
+        <p class="part-tag">Camera System</p>
+        <h2 class="part-title">See Everything.<br>Miss Nothing.</h2>
+        <p class="part-desc">
+          The <strong>48MP Fusion Camera</strong> with a next-generation sensor captures four times the detail of previous generations. A new <strong>5x optical zoom</strong> telephoto brings distant subjects breathtakingly close, while the ultra-wide unlocks macro photography with a 2cm minimum focus distance.
+        </p>
+        <div class="spec-pills">
+          <span class="spec-pill">48MP Main</span>
+          <span class="spec-pill">5x Optical Zoom</span>
+          <span class="spec-pill">4K@120fps</span>
+          <span class="spec-pill">ProRes Video</span>
+        </div>
+      </div>
+      <div class="part-visual">
+        <div class="feature-card">
+          <span class="feature-icon">📷</span>
+          <div class="feature-stat">48</div>
+          <div class="feature-stat-label">Megapixels</div>
+          <div class="feature-bar-wrap">
+            <div class="feature-bar-row"><span>Resolution</span><span style="color:#fff">48 MP</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 95%"></div></div>
+            <div class="feature-bar-row"><span>Zoom</span><span style="color:#fff">5× Optical</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 88%"></div></div>
+            <div class="feature-bar-row"><span>Low Light</span><span style="color:#fff">Exceptional</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 92%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 2: A18 Chip -->
+  <div class="part-block p2" data-part="2">
+    <div class="part-inner">
+      <div class="part-text">
+        <div class="part-number">02</div>
+        <p class="part-tag">A18 Bionic Chip</p>
+        <h2 class="part-title">Power That<br>Defies Logic.</h2>
+        <p class="part-desc">
+          Built on a <strong>3-nanometer process</strong>, the A18 Bionic delivers up to 40% faster CPU performance and 50% faster GPU than A16. The dedicated <strong>Neural Engine</strong> runs 35 trillion operations per second, making on-device AI feel instantaneous.
+        </p>
+        <div class="spec-pills">
+          <span class="spec-pill">3nm Process</span>
+          <span class="spec-pill">6-Core CPU</span>
+          <span class="spec-pill">6-Core GPU</span>
+          <span class="spec-pill">16-Core NPU</span>
+        </div>
+      </div>
+      <div class="part-visual">
+        <div class="feature-card">
+          <span class="feature-icon">⚡</span>
+          <div class="feature-stat">A18</div>
+          <div class="feature-stat-label">Bionic Chip</div>
+          <div class="feature-bar-wrap">
+            <div class="feature-bar-row"><span>CPU Speed</span><span style="color:#fff">+40%</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 90%"></div></div>
+            <div class="feature-bar-row"><span>GPU Power</span><span style="color:#fff">+50%</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 96%"></div></div>
+            <div class="feature-bar-row"><span>Neural Engine</span><span style="color:#fff">35 TOPS</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 99%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 3: Display & Battery -->
+  <div class="part-block p3" data-part="3">
+    <div class="part-inner">
+      <div class="part-text">
+        <div class="part-number">03</div>
+        <p class="part-tag">Display & Battery</p>
+        <h2 class="part-title">Vivid Enough<br>To Believe.</h2>
+        <p class="part-desc">
+          The <strong>6.1-inch Super Retina XDR OLED</strong> display reaches 2000 nits peak brightness with ProMotion adaptive refresh from 1–120Hz. Coupled with a <strong>27% larger battery</strong> and USB 3 fast charging, iPhone 16 lasts all day and beyond.
+        </p>
+        <div class="spec-pills">
+          <span class="spec-pill">6.1" OLED</span>
+          <span class="spec-pill">120Hz ProMotion</span>
+          <span class="spec-pill">2000 nits</span>
+          <span class="spec-pill">All-day Battery</span>
+        </div>
+      </div>
+      <div class="part-visual">
+        <div class="feature-card">
+          <span class="feature-icon">🖥️</span>
+          <div class="feature-stat">120</div>
+          <div class="feature-stat-label">Hz ProMotion</div>
+          <div class="feature-bar-wrap">
+            <div class="feature-bar-row"><span>Brightness</span><span style="color:#fff">2000 nits</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 97%"></div></div>
+            <div class="feature-bar-row"><span>Battery Life</span><span style="color:#fff">+27%</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 85%"></div></div>
+            <div class="feature-bar-row"><span>Refresh Rate</span><span style="color:#fff">1–120Hz</span></div>
+            <div class="feature-bar"><div class="feature-bar-fill" style="--fill: 100%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- COMPARISON TABLE -->
+<section id="comparison">
+  <div class="comp-header">
+    <p class="comp-eyebrow">Which iPhone is right for you?</p>
+    <h2 class="comp-title">Compare</h2>
+    <p class="comp-sub">Side by side. No guessing.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>
+            <div class="model-header">
+              <div class="model-name">iPhone 14</div>
+              <div class="model-price">From $699</div>
+              <div class="model-badge badge-value">Value Pick</div>
+            </div>
+          </th>
+          <th>
+            <div class="model-header">
+              <div class="model-name">iPhone 15</div>
+              <div class="model-price">From $799</div>
+            </div>
+          </th>
+          <th class="col-highlight">
+            <div class="model-header">
+              <div class="model-name">iPhone 16</div>
+              <div class="model-price">From $999</div>
+              <div class="model-badge badge-best">Latest</div>
+            </div>
+          </th>
+          <th>
+            <div class="model-header">
+              <div class="model-name">iPhone 16 Pro</div>
+              <div class="model-price">From $1,199</div>
+              <div class="model-badge badge-pro">Pro</div>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- DISPLAY -->
+        <tr class="section-group">
+          <td colspan="5" style="color:#333; font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:3px; padding-top:28px; padding-bottom:8px;">DISPLAY</td>
+        </tr>
+        <tr>
+          <td>Screen Size</td>
+          <td>6.1"</td>
+          <td>6.1"</td>
+          <td class="col-highlight val-white">6.1"</td>
+          <td>6.3"</td>
+        </tr>
+        <tr>
+          <td>Display Type</td>
+          <td>Super Retina XDR OLED</td>
+          <td>Super Retina XDR OLED</td>
+          <td class="col-highlight val-white">Super Retina XDR OLED</td>
+          <td>ProMotion OLED</td>
+        </tr>
+        <tr>
+          <td>Refresh Rate</td>
+          <td>60Hz</td>
+          <td>60Hz</td>
+          <td class="col-highlight val-accent">1–120Hz</td>
+          <td class="val-white">1–120Hz</td>
+        </tr>
+        <tr>
+          <td>Peak Brightness</td>
+          <td>1200 nits</td>
+          <td>1600 nits</td>
+          <td class="col-highlight val-accent">2000 nits</td>
+          <td class="val-white">2000 nits</td>
+        </tr>
+        <!-- CHIP -->
+        <tr class="section-group">
+          <td colspan="5" style="color:#333; font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:3px; padding-top:28px; padding-bottom:8px;">PERFORMANCE</td>
+        </tr>
+        <tr>
+          <td>Chip</td>
+          <td>A15 Bionic</td>
+          <td>A16 Bionic</td>
+          <td class="col-highlight val-accent">A18 Bionic</td>
+          <td class="val-white">A18 Pro</td>
+        </tr>
+        <tr>
+          <td>CPU Cores</td>
+          <td>6-core</td>
+          <td>6-core</td>
+          <td class="col-highlight val-white">6-core</td>
+          <td>6-core</td>
+        </tr>
+        <tr>
+          <td>Process Node</td>
+          <td>5nm</td>
+          <td>4nm</td>
+          <td class="col-highlight val-accent">3nm</td>
+          <td class="val-white">3nm</td>
+        </tr>
+        <tr>
+          <td>Apple Intelligence</td>
+          <td><span class="cross">✕</span></td>
+          <td><span class="cross">✕</span></td>
+          <td class="col-highlight"><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+        </tr>
+        <!-- CAMERA -->
+        <tr class="section-group">
+          <td colspan="5" style="color:#333; font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:3px; padding-top:28px; padding-bottom:8px;">CAMERA</td>
+        </tr>
+        <tr>
+          <td>Main Camera</td>
+          <td>12MP</td>
+          <td>48MP</td>
+          <td class="col-highlight val-accent">48MP Fusion</td>
+          <td class="val-white">48MP Fusion</td>
+        </tr>
+        <tr>
+          <td>Optical Zoom</td>
+          <td>2×</td>
+          <td>2×</td>
+          <td class="col-highlight val-accent">5×</td>
+          <td class="val-white">5×</td>
+        </tr>
+        <tr>
+          <td>Video Recording</td>
+          <td>4K@30fps</td>
+          <td>4K@60fps</td>
+          <td class="col-highlight val-accent">4K@120fps</td>
+          <td class="val-white">4K@120fps ProRes</td>
+        </tr>
+        <tr>
+          <td>Camera Control Button</td>
+          <td><span class="cross">✕</span></td>
+          <td><span class="cross">✕</span></td>
+          <td class="col-highlight"><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+        </tr>
+        <!-- CONNECTIVITY -->
+        <tr class="section-group">
+          <td colspan="5" style="color:#333; font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:3px; padding-top:28px; padding-bottom:8px;">CONNECTIVITY</td>
+        </tr>
+        <tr>
+          <td>Connector</td>
+          <td>Lightning</td>
+          <td>USB-C</td>
+          <td class="col-highlight val-white">USB-C (USB 3)</td>
+          <td class="val-white">USB-C (USB 3)</td>
+        </tr>
+        <tr>
+          <td>Wi-Fi</td>
+          <td>Wi-Fi 6</td>
+          <td>Wi-Fi 6</td>
+          <td class="col-highlight val-accent">Wi-Fi 7</td>
+          <td class="val-white">Wi-Fi 7</td>
+        </tr>
+        <tr>
+          <td>MagSafe</td>
+          <td><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+          <td class="col-highlight"><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+        </tr>
+        <tr>
+          <td>Satellite SOS</td>
+          <td><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+          <td class="col-highlight"><span class="check">✓</span></td>
+          <td><span class="check">✓</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2 class="cta-title">Ready for <span>Tomorrow</span>?</h2>
+  <p class="cta-sub">iPhone 16. The most advanced iPhone ever made.</p>
+  <a class="cta-btn" href="#">Order Now</a>
+</section>
+
+<script>
+  // NAV scroll effect
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 50);
+  }, { passive: true });
+
+  // PHONE ROTATION on scroll
+  const hero = document.getElementById('hero');
+  const phoneWrapper = document.getElementById('phoneWrapper');
+  const phoneSVG = document.getElementById('phoneSVG');
+  const scrollHint = document.getElementById('scrollHint');
+  const dots = [0,1,2,3].map(i => document.getElementById('dot'+i));
+
+  // We'll use CSS 3D rotateY for the rotation effect
+  function updatePhoneRotation() {
+    const heroRect = hero.getBoundingClientRect();
+    const heroHeight = hero.offsetHeight;
+    const scrolled = -heroRect.top;
+    const progress = Math.max(0, Math.min(1, scrolled / (heroHeight - window.innerHeight)));
+
+    // Rotate 360 degrees
+    const rotation = progress * 360;
+    phoneWrapper.style.transform = `rotateY(${rotation}deg)`;
+
+    // Update glow based on rotation
+    const glowIntensity = 0.2 + Math.abs(Math.sin(rotation * Math.PI / 180)) * 0.4;
+    phoneSVG.style.filter = `drop-shadow(0 40px 80px rgba(0,113,227,${glowIntensity})) drop-shadow(0 0 40px rgba(255,255,255,0.05))`;
+
+    // Hide/show scroll hint
+    scrollHint.style.opacity = progress < 0.05 ? 1 : 0;
+
+    // Update dots
+    const dotIdx = Math.floor(progress * 4);
+    dots.forEach((d, i) => d.classList.toggle('active', i === Math.min(dotIdx, 3)));
+
+    // Move phone to right side as we finish
+    const moveProgress = Math.max(0, (progress - 0.85) / 0.15);
+    // Already handled by parts section
+  }
+
+  window.addEventListener('scroll', updatePhoneRotation, { passive: true });
+  updatePhoneRotation();
+
+  // PARTS intersection observer
+  const partBlocks = document.querySelectorAll('.part-block');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+      }
+    });
+  }, { threshold: 0.3 });
+
+  partBlocks.forEach(b => observer.observe(b));
+
+  // Comparison table: highlight iPhone 16 column on hover of rows
+  document.querySelectorAll('tbody tr').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+      const cells = row.querySelectorAll('td');
+      if (cells.length >= 4) cells[3].style.background = 'rgba(0,113,227,0.08)';
+    });
+    row.addEventListener('mouseleave', () => {
+      const cells = row.querySelectorAll('td');
+      if (cells.length >= 4) cells[3].style.background = '';
+    });
+  });
+</script>
+</body>
+</html>

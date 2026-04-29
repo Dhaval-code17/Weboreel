@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mind Spark Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Raleway:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0f0c29; --card: #1a1545; --accent: #f7b731;
+    --correct: #26de81; --wrong: #fc5c65; --purple: #a55eea;
+  }
+  body { background: var(--bg); font-family: 'Nunito', sans-serif; min-height: 100vh; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background-image: radial-gradient(ellipse at 20% 50%, #1a0a3a 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, #0a1a3a 0%, transparent 50%);
+  }
+  #app { width: 100%; max-width: 640px; padding: 20px; }
+
+  /* SCREEN TRANSITIONS */
+  .screen { display: none; animation: slideIn 0.4s ease; }
+  .screen.active { display: block; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* HOME SCREEN */
+  #home { text-align: center; }
+  #home h1 { font-size: 3.5rem; font-weight: 900; color: var(--accent);
+    text-shadow: 0 0 40px rgba(247,183,49,0.4); letter-spacing: -1px; margin-bottom: 8px; }
+  #home .tagline { font-family: 'Raleway', sans-serif; font-weight: 300; color: rgba(255,255,255,0.4);
+    letter-spacing: 5px; text-transform: uppercase; font-size: 0.7rem; margin-bottom: 50px; }
+  .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 30px; }
+  .cat-btn {
+    padding: 20px; border-radius: 16px; border: none; cursor: pointer;
+    background: var(--card); border: 1px solid rgba(255,255,255,0.05);
+    color: #fff; font-family: 'Nunito', sans-serif; font-weight: 700;
+    font-size: 0.9rem; transition: all 0.3s; text-align: left;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cat-btn:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.15); background: #221a55; }
+  .cat-btn.selected { border-color: var(--accent); box-shadow: 0 0 20px rgba(247,183,49,0.2); }
+  .cat-icon { font-size: 1.8rem; }
+  .cat-count { font-size: 0.65rem; color: rgba(255,255,255,0.35); font-weight: 400; }
+  .start-btn {
+    width: 100%; padding: 18px; border-radius: 14px; border: none;
+    background: var(--accent); color: #0f0c29; font-family: 'Nunito', sans-serif;
+    font-weight: 900; font-size: 1.1rem; letter-spacing: 1px; cursor: pointer;
+    transition: all 0.3s; text-transform: uppercase;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(247,183,49,0.35); }
+
+  /* QUIZ SCREEN */
+  #quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  #q-num { font-size: 0.7rem; letter-spacing: 3px; color: rgba(255,255,255,0.35); text-transform: uppercase; }
+  #score-badge {
+    background: rgba(247,183,49,0.15); border: 1px solid rgba(247,183,49,0.3);
+    color: var(--accent); padding: 6px 14px; border-radius: 20px;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+  }
+  #timer-bar-wrap { width: 100%; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-bottom: 28px; }
+  #timer-bar { height: 100%; width: 100%; border-radius: 2px; background: var(--accent); transition: width 0.1s linear; }
+  #question-card {
+    background: var(--card); border-radius: 20px; padding: 32px 28px;
+    border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px;
+  }
+  #category-tag { font-size: 0.6rem; letter-spacing: 3px; color: var(--purple); text-transform: uppercase; margin-bottom: 14px; }
+  #question-text { font-size: 1.25rem; font-weight: 700; color: #fff; line-height: 1.5; }
+  #options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    padding: 16px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.8);
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.95rem;
+    cursor: pointer; transition: all 0.25s; text-align: left; display: flex; align-items: center; gap: 14px;
+  }
+  .opt:hover:not(.disabled) { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: #fff; }
+  .opt.correct { background: rgba(38,222,129,0.15); border-color: var(--correct); color: var(--correct); }
+  .opt.wrong { background: rgba(252,92,101,0.15); border-color: var(--wrong); color: var(--wrong); }
+  .opt.disabled { cursor: default; }
+  .opt-letter {
+    width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; flex-shrink: 0; font-weight: 900;
+  }
+  .opt.correct .opt-letter { background: var(--correct); color: #0f0c29; }
+  .opt.wrong .opt-letter { background: var(--wrong); color: #fff; }
+
+  /* RESULT SCREEN */
+  #result { text-align: center; }
+  #result-icon { font-size: 5rem; margin-bottom: 20px; animation: bounce 0.6s ease; }
+  @keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+  #result-title { font-size: 2.5rem; font-weight: 900; color: #fff; margin-bottom: 8px; }
+  #result-sub { color: rgba(255,255,255,0.4); font-size: 0.9rem; margin-bottom: 30px; }
+  #result-score { font-size: 5rem; font-weight: 900; color: var(--accent); line-height: 1;
+    text-shadow: 0 0 30px rgba(247,183,49,0.4); }
+  #result-label { font-size: 0.7rem; letter-spacing: 4px; color: rgba(255,255,255,0.3); text-transform: uppercase; margin-bottom: 30px; }
+  #stats-row { display: flex; gap: 14px; margin-bottom: 30px; }
+  .stat-card { flex: 1; background: var(--card); border-radius: 14px; padding: 16px; border: 1px solid rgba(255,255,255,0.05); }
+  .stat-val { font-size: 1.6rem; font-weight: 900; margin-bottom: 4px; }
+  .stat-lbl { font-size: 0.6rem; letter-spacing: 2px; color: rgba(255,255,255,0.3); text-transform: uppercase; }
+  .replay-btn {
+    width: 100%; padding: 18px; border-radius: 14px; border: none;
+    background: var(--accent); color: #0f0c29; font-family: 'Nunito', sans-serif;
+    font-weight: 900; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .replay-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(247,183,49,0.35); }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- HOME -->
+  <div id="home" class="screen active">
+    <h1>MIND SPARK</h1>
+    <div class="tagline">Challenge Your Knowledge</div>
+    <div class="category-grid">
+      <button class="cat-btn selected" onclick="selectCat('science')">
+        <span class="cat-icon">🔬</span>
+        <span>Science</span>
+        <span class="cat-count">10 questions</span>
+      </button>
+      <button class="cat-btn" onclick="selectCat('history')">
+        <span class="cat-icon">📜</span>
+        <span>History</span>
+        <span class="cat-count">10 questions</span>
+      </button>
+      <button class="cat-btn" onclick="selectCat('tech')">
+        <span class="cat-icon">💻</span>
+        <span>Technology</span>
+        <span class="cat-count">10 questions</span>
+      </button>
+      <button class="cat-btn" onclick="selectCat('art')">
+        <span class="cat-icon">🎨</span>
+        <span>Art & Culture</span>
+        <span class="cat-count">10 questions</span>
+      </button>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="screen">
+    <div id="quiz-header">
+      <span id="q-num">Question 1 of 10</span>
+      <span id="score-badge">Score: 0</span>
+    </div>
+    <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+    <div id="question-card">
+      <div id="category-tag">Science</div>
+      <div id="question-text">Question goes here?</div>
+    </div>
+    <div id="options"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="screen">
+    <div id="result-icon">🏆</div>
+    <div id="result-title">Well Done!</div>
+    <div id="result-sub">Here's how you scored</div>
+    <div id="result-score">0</div>
+    <div id="result-label">Points</div>
+    <div id="stats-row">
+      <div class="stat-card">
+        <div class="stat-val" id="stat-correct" style="color:#26de81">0</div>
+        <div class="stat-lbl">Correct</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-wrong" style="color:#fc5c65">0</div>
+        <div class="stat-lbl">Wrong</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-time" style="color:#a55eea">0s</div>
+        <div class="stat-lbl">Avg Time</div>
+      </div>
+    </div>
+    <button class="replay-btn" onclick="showHome()">Play Again →</button>
+  </div>
+</div>
+
+<script>
+const qBank = {
+  science: [
+    {q:"What is the powerhouse of the cell?",a:"Mitochondria",opts:["Nucleus","Mitochondria","Ribosome","Golgi body"]},
+    {q:"What is the chemical formula for water?",a:"H₂O",opts:["H₂O","CO₂","NaCl","O₂"]},
+    {q:"How many bones are in the adult human body?",a:"206",opts:["185","206","225","300"]},
+    {q:"What planet is known as the Red Planet?",a:"Mars",opts:["Venus","Jupiter","Mars","Saturn"]},
+    {q:"What is the speed of light (approx)?",a:"299,792 km/s",opts:["150,000 km/s","299,792 km/s","500,000 km/s","1,000 km/s"]},
+  ],
+  history: [
+    {q:"In which year did World War II end?",a:"1945",opts:["1944","1945","1946","1943"]},
+    {q:"Who was the first US President?",a:"George Washington",opts:["Thomas Jefferson","John Adams","George Washington","Benjamin Franklin"]},
+    {q:"Which ancient wonder was located in Alexandria?",a:"Lighthouse",opts:["Colossus","Hanging Gardens","Lighthouse","Great Pyramid"]},
+    {q:"The Berlin Wall fell in which year?",a:"1989",opts:["1987","1991","1989","1985"]},
+    {q:"Who painted the Sistine Chapel ceiling?",a:"Michelangelo",opts:["Leonardo da Vinci","Raphael","Michelangelo","Botticelli"]},
+  ],
+  tech: [
+    {q:"What does 'HTTP' stand for?",a:"HyperText Transfer Protocol",opts:["HyperText Transfer Protocol","High Transfer Text Process","Hyper Technical Text Program","Home Transfer Tool Protocol"]},
+    {q:"Who co-founded Apple with Steve Jobs?",a:"Steve Wozniak",opts:["Bill Gates","Steve Wozniak","Mark Zuckerberg","Larry Page"]},
+    {q:"What year was the World Wide Web invented?",a:"1989",opts:["1991","1983","1989","1995"]},
+    {q:"What does 'CPU' stand for?",a:"Central Processing Unit",opts:["Central Processing Unit","Computer Program Utility","Core Power Unit","Cyber Processing Union"]},
+    {q:"Which company made the first iPhone?",a:"Apple",opts:["Nokia","Samsung","Apple","Motorola"]},
+  ],
+  art: [
+    {q:"Who painted 'Starry Night'?",a:"Vincent van Gogh",opts:["Pablo Picasso","Claude Monet","Vincent van Gogh","Salvador Dali"]},
+    {q:"Where is the Mona Lisa currently housed?",a:"The Louvre, Paris",opts:["The Uffizi, Florence","The Louvre, Paris","The Met, New York","Vatican Museums"]},
+    {q:"Which movement did Andy Warhol belong to?",a:"Pop Art",opts:["Surrealism","Cubism","Pop Art","Abstract Expressionism"]},
+    {q:"What is the world's largest art museum?",a:"The Louvre",opts:["The Met","The Hermitage","The Louvre","The Tate Modern"]},
+    {q:"Who sculpted 'The Thinker'?",a:"Auguste Rodin",opts:["Michelangelo","Auguste Rodin","Donatello","Bernini"]},
+  ],
+};
+
+let currentCat = 'science', questions = [], qIdx = 0, score = 0;
+let timerInterval, timeLeft, qStartTime, totalTime = 0;
+let correct = 0, wrong = 0;
+
+function selectCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach((b,i) => b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+
+function startQuiz() {
+  questions = [...qBank[currentCat]].sort(() => Math.random() - 0.5);
+  qIdx = 0; score = 0; correct = 0; wrong = 0; totalTime = 0;
+  showScreen('quiz');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  if (qIdx >= questions.length) { showResults(); return; }
+  const q = questions[qIdx];
+  document.getElementById('q-num').textContent = `Question ${qIdx+1} of ${questions.length}`;
+  document.getElementById('score-badge').textContent = `Score: ${score}`;
+  document.getElementById('category-tag').textContent = currentCat.charAt(0).toUpperCase() + currentCat.slice(1);
+  document.getElementById('question-text').textContent = q.q;
+
+  const opts = document.getElementById('options');
+  const shuffled = [...q.opts].sort(() => Math.random() - 0.5);
+  opts.innerHTML = shuffled.map((opt, i) => `
+    <button class="opt" onclick="answer(this,'${opt.replace(/'/g,"\\'")}')">
+      <span class="opt-letter">${'ABCD'[i]}</span>
+      ${opt}
+    </button>
+  `).join('');
+
+  timeLeft = 15; qStartTime = Date.now();
+  clearInterval(timerInterval);
+  document.getElementById('timer-bar').style.width = '100%';
+  document.getElementById('timer-bar').style.background = '#f7b731';
+  timerInterval = setInterval(() => {
+    timeLeft -= 0.1;
+    const pct = (timeLeft / 15) * 100;
+    document.getElementById('timer-bar').style.width = pct + '%';
+    document.getElementById('timer-bar').style.background = pct > 50 ? '#f7b731' : pct > 25 ? '#fd9644' : '#fc5c65';
+    if (timeLeft <= 0) { clearInterval(timerInterval); timeExpired(); }
+  }, 100);
+}
+
+function answer(btn, chosen) {
+  clearInterval(timerInterval);
+  const elapsed = (Date.now() - qStartTime) / 1000;
+  totalTime += elapsed;
+  const q = questions[qIdx];
+  const isCorrect = chosen === q.a;
+  document.querySelectorAll('.opt').forEach(b => {
+    b.classList.add('disabled');
+    if (b.textContent.trim().slice(1).trim() === q.a || b.textContent.includes(q.a)) b.classList.add('correct');
+  });
+  if (!isCorrect) { btn.classList.add('wrong'); wrong++; }
+  else { score += Math.round(100 + timeLeft * 10); correct++; }
+  document.getElementById('score-badge').textContent = `Score: ${score}`;
+  setTimeout(() => { qIdx++; loadQuestion(); }, 1200);
+}
+
+function timeExpired() {
+  wrong++;
+  const q = questions[qIdx];
+  document.querySelectorAll('.opt').forEach(b => {
+    b.classList.add('disabled');
+    if (b.textContent.includes(q.a)) b.classList.add('correct');
+  });
+  setTimeout(() => { qIdx++; loadQuestion(); }, 1500);
+}
+
+function showResults() {
+  const icons = ['🎯','🏆','⭐','💡','🔥'];
+  const pct = correct / questions.length;
+  document.getElementById('result-icon').textContent = pct >= 0.8 ? '🏆' : pct >= 0.6 ? '🎯' : pct >= 0.4 ? '⭐' : '💡';
+  document.getElementById('result-title').textContent = pct >= 0.8 ? 'Outstanding!' : pct >= 0.6 ? 'Great Job!' : pct >= 0.4 ? 'Not Bad!' : 'Keep Trying!';
+  document.getElementById('result-score').textContent = score.toLocaleString();
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-time').textContent = (totalTime / questions.length).toFixed(1) + 's';
+  showScreen('result');
+}
+
+function showHome() { showScreen('home'); }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STORY SIMULATOR — Control the Narrative</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Unbounded:wght@300;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#070d14;--panel:#0c1420;--border:#1a2840;--accent:#00d4ff;--warn:#ff9900;--danger:#ff3355;--success:#00ff88;--text:#b8d4f0;--dim:#4a6080}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;height:100vh;overflow:hidden;cursor:none}
+#cursor{position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#cursor svg path{fill:var(--accent)}
+
+/* LAYOUT */
+#sim-layout{display:grid;grid-template-columns:280px 1fr 280px;grid-template-rows:50px 1fr 120px;height:100vh;gap:2px;background:#030608}
+
+/* TOPBAR */
+#sim-top{grid-column:1/-1;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:30px}
+.sim-logo{font-family:'Unbounded',sans-serif;font-size:0.75rem;font-weight:700;color:var(--accent);letter-spacing:0.1em}
+.sim-stat{font-size:0.6rem;color:var(--dim)}
+.sim-stat span{color:var(--text)}
+.sim-mode{margin-left:auto;font-size:0.6rem;padding:4px 12px;background:rgba(0,212,255,0.1);border:1px solid var(--accent);color:var(--accent)}
+#run-btn{margin-left:10px;padding:6px 16px;background:var(--accent);border:none;color:#000;font-family:'JetBrains Mono',monospace;font-size:0.65rem;font-weight:700;cursor:pointer;letter-spacing:0.1em;transition:all 0.2s}
+#run-btn:hover{background:white}
+#run-btn.running{background:var(--danger);animation:runPulse 0.5s ease infinite}
+@keyframes runPulse{0%,100%{opacity:1}50%{opacity:0.7}}
+
+/* LEFT PANEL - CONTROLS */
+#controls{background:var(--panel);overflow-y:auto;padding:0}
+.ctrl-section{border-bottom:1px solid var(--border);padding:14px}
+.ctrl-title{font-size:0.55rem;letter-spacing:0.25em;color:var(--dim);text-transform:uppercase;margin-bottom:12px}
+.slider-row{margin-bottom:12px}
+.slider-label{display:flex;justify-content:space-between;font-size:0.65rem;color:var(--text);margin-bottom:5px}
+.slider-label span{color:var(--accent)}
+input[type=range]{width:100%;-webkit-appearance:none;height:3px;background:var(--border);outline:none;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);cursor:pointer;transition:transform 0.2s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3)}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;font-size:0.65rem;margin-bottom:8px}
+.toggle{width:32px;height:16px;background:var(--border);border-radius:8px;cursor:pointer;position:relative;transition:background 0.2s}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:white;transition:left 0.2s}
+.toggle.on::after{left:18px}
+.preset-btn{display:block;width:100%;padding:7px;background:transparent;border:1px solid var(--border);color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:0.6rem;cursor:pointer;text-align:left;margin-bottom:4px;transition:all 0.2s;letter-spacing:0.05em}
+.preset-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.05)}
+
+/* CENTER - SIMULATION CANVAS */
+#sim-center{background:#05090f;position:relative;overflow:hidden}
+#main-sim-canvas{display:block;width:100%;height:100%}
+#sim-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.sim-readout{position:absolute;background:rgba(7,13,20,0.8);border:1px solid var(--border);padding:8px 12px;font-size:0.6rem;color:var(--dim)}
+.sim-readout span{color:var(--accent)}
+#readout-tl{top:12px;left:12px}
+#readout-tr{top:12px;right:12px;text-align:right}
+#readout-story{bottom:12px;left:50%;transform:translateX(-50%);text-align:center;max-width:400px}
+#readout-story .sr-text{font-family:'Unbounded',sans-serif;font-size:0.75rem;color:var(--text);font-weight:300;line-height:1.6}
+
+/* RIGHT PANEL - METRICS */
+#metrics{background:var(--panel);overflow-y:auto;padding:0}
+.metric-section{border-bottom:1px solid var(--border);padding:14px}
+.metric-title{font-size:0.55rem;letter-spacing:0.25em;color:var(--dim);margin-bottom:12px}
+.metric-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:0.65rem}
+.metric-bar{flex:1;height:3px;background:var(--border);margin:0 10px;position:relative;overflow:hidden}
+.metric-fill{height:100%;transition:width 0.5s ease}
+.metric-val{color:var(--accent);min-width:35px;text-align:right}
+.event-log{font-size:0.6rem;line-height:1.9;color:var(--dim)}
+.event-log .ev-line{color:var(--text);opacity:0;animation:evIn 0.3s ease forwards}
+@keyframes evIn{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:none}}
+.ev-time{color:var(--dim);margin-right:8px}
+.ev-val{color:var(--accent)}
+
+/* BOTTOM */
+#sim-bottom{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--border);display:flex;align-items:center;gap:20px;padding:0 20px;overflow-x:auto}
+.story-beat{flex-shrink:0;padding:8px 16px;border:1px solid var(--border);cursor:pointer;font-size:0.6rem;color:var(--dim);transition:all 0.3s;text-align:center}
+.story-beat:hover,.story-beat.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.06)}
+.story-beat .sb-title{font-weight:700;margin-bottom:3px;font-size:0.65rem}
+.story-beat .sb-phase{font-size:0.55rem;letter-spacing:0.15em}
+.beat-progress{height:2px;background:var(--border);margin-top:6px;position:relative;overflow:hidden}
+.beat-fill{height:100%;background:var(--accent);width:0%;transition:width 0.5s}
+</style>
+</head>
+<body>
+<div id="cursor">
+  <svg width="20" height="20" viewBox="0 0 20 20"><path d="M0 0 L20 8 L10 10 L8 20 Z" fill="none" stroke="#00d4ff" stroke-width="1.5"/></svg>
+</div>
+
+<div id="sim-layout">
+  <div id="sim-top">
+    <div class="sim-logo">STORY/SIM</div>
+    <div class="sim-stat">CYCLE: <span id="cycle-count">0</span></div>
+    <div class="sim-stat">AGENTS: <span id="agent-count">247</span></div>
+    <div class="sim-stat">TIME: <span id="sim-time">00:00:00</span></div>
+    <div class="sim-mode">NARRATIVE SIMULATION v3.1</div>
+    <button id="run-btn" onclick="toggleRun()">▶ RUN</button>
+  </div>
+
+  <!-- LEFT: CONTROLS -->
+  <div id="controls">
+    <div class="ctrl-section">
+      <div class="ctrl-title">NARRATIVE VARIABLES</div>
+      <div class="slider-row">
+        <div class="slider-label">Tension <span id="v-tension">72</span>%</div>
+        <input type="range" min="0" max="100" value="72" id="sl-tension" oninput="updateVar('tension',this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label">Complexity <span id="v-complexity">58</span>%</div>
+        <input type="range" min="0" max="100" value="58" id="sl-complexity" oninput="updateVar('complexity',this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label">Hope Index <span id="v-hope">45</span>%</div>
+        <input type="range" min="0" max="100" value="45" id="sl-hope" oninput="updateVar('hope',this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label">Chaos Factor <span id="v-chaos">30</span>%</div>
+        <input type="range" min="0" max="100" value="30" id="sl-chaos" oninput="updateVar('chaos',this.value)">
+      </div>
+    </div>
+    <div class="ctrl-section">
+      <div class="ctrl-title">WORLD PARAMETERS</div>
+      <div class="slider-row">
+        <div class="slider-label">Population <span id="v-pop">247</span></div>
+        <input type="range" min="10" max="500" value="247" id="sl-pop" oninput="updateVar('pop',this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label">Time Dilation <span id="v-time">1.0</span>x</div>
+        <input type="range" min="1" max="20" value="10" id="sl-time" oninput="updateVar('timedil',this.value)">
+      </div>
+    </div>
+    <div class="ctrl-section">
+      <div class="ctrl-title">FORCES</div>
+      <div class="toggle-row">Gravity <div class="toggle on" onclick="toggleFeature(this,'gravity')"></div></div>
+      <div class="toggle-row">Fate <div class="toggle on" onclick="toggleFeature(this,'fate')"></div></div>
+      <div class="toggle-row">Free Will <div class="toggle" onclick="toggleFeature(this,'freewill')"></div></div>
+      <div class="toggle-row">Entropy <div class="toggle on" onclick="toggleFeature(this,'entropy')"></div></div>
+    </div>
+    <div class="ctrl-section">
+      <div class="ctrl-title">PRESETS</div>
+      <button class="preset-btn" onclick="loadPreset('tragedy')">▸ CLASSIC TRAGEDY</button>
+      <button class="preset-btn" onclick="loadPreset('hero')">▸ HERO'S JOURNEY</button>
+      <button class="preset-btn" onclick="loadPreset('comedy')">▸ ROMANTIC COMEDY</button>
+      <button class="preset-btn" onclick="loadPreset('cosmic')">▸ COSMIC HORROR</button>
+      <button class="preset-btn" onclick="loadPreset('random')">▸ RANDOM STORY</button>
+    </div>
+  </div>
+
+  <!-- CENTER: CANVAS -->
+  <div id="sim-center">
+    <canvas id="main-sim-canvas"></canvas>
+    <div id="sim-overlay">
+      <div class="sim-readout" id="readout-tl">FRAME: <span id="frame-num">0</span> | FPS: <span id="fps-num">60</span></div>
+      <div class="sim-readout" id="readout-tr">PHASE: <span id="phase-display">ACT I</span></div>
+      <div class="sim-readout" id="readout-story"><div class="sr-text" id="story-text">Simulation ready. Adjust parameters and press RUN to begin the story.</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: METRICS -->
+  <div id="metrics">
+    <div class="metric-section">
+      <div class="metric-title">LIVE METRICS</div>
+      <div class="metric-row">CONFLICT<div class="metric-bar"><div class="metric-fill" id="m-conflict" style="width:60%;background:#ff3355"></div></div><div class="metric-val" id="mv-conflict">60%</div></div>
+      <div class="metric-row">RESOLUTION<div class="metric-bar"><div class="metric-fill" id="m-resolution" style="width:20%;background:#00ff88"></div></div><div class="metric-val" id="mv-resolution">20%</div></div>
+      <div class="metric-row">ENTROPY<div class="metric-bar"><div class="metric-fill" id="m-entropy" style="width:40%;background:#ff9900"></div></div><div class="metric-val" id="mv-entropy">40%</div></div>
+      <div class="metric-row">MEANING<div class="metric-bar"><div class="metric-fill" id="m-meaning" style="width:75%;background:#00d4ff"></div></div><div class="metric-val" id="mv-meaning">75%</div></div>
+    </div>
+    <div class="metric-section">
+      <div class="metric-title">EVENT LOG</div>
+      <div class="event-log" id="event-log"></div>
+    </div>
+    <div class="metric-section">
+      <div class="metric-title">PROTAGONIST VITALS</div>
+      <div class="metric-row">RESOLVE<div class="metric-bar"><div class="metric-fill" id="m-resolve" style="width:80%;background:#00d4ff"></div></div><div class="metric-val" id="mv-resolve">80%</div></div>
+      <div class="metric-row">CLARITY<div class="metric-bar"><div class="metric-fill" id="m-clarity" style="width:35%;background:#aaff00"></div></div><div class="metric-val" id="mv-clarity">35%</div></div>
+      <div class="metric-row">FEAR<div class="metric-bar"><div class="metric-fill" id="m-fear" style="width:65%;background:#ff00aa"></div></div><div class="metric-val" id="mv-fear">65%</div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: STORY BEATS -->
+  <div id="sim-bottom">
+    <div class="story-beat active" data-beat="0"><div class="sb-title">ORDINARY WORLD</div><div class="sb-phase">SETUP</div><div class="beat-progress"><div class="beat-fill" style="width:100%"></div></div></div>
+    <div class="story-beat" data-beat="1"><div class="sb-title">THE CALL</div><div class="sb-phase">INCITING</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+    <div class="story-beat" data-beat="2"><div class="sb-title">THRESHOLD</div><div class="sb-phase">ACT I END</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+    <div class="story-beat" data-beat="3"><div class="sb-title">TESTS & TRIALS</div><div class="sb-phase">ACT II A</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+    <div class="story-beat" data-beat="4"><div class="sb-title">THE ORDEAL</div><div class="sb-phase">MIDPOINT</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+    <div class="story-beat" data-beat="5"><div class="sb-title">REWARD</div><div class="sb-phase">ACT II B</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+    <div class="story-beat" data-beat="6"><div class="sb-title">RESURRECTION</div><div class="sb-phase">ACT III</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+    <div class="story-beat" data-beat="7"><div class="sb-title">RETURN</div><div class="sb-phase">RESOLUTION</div><div class="beat-progress"><div class="beat-fill"></div></div></div>
+  </div>
+</div>
+
+<script>
+// CURSOR
+document.addEventListener('mousemove',e=>{
+  document.getElementById('cursor').style.left=e.clientX+'px';
+  document.getElementById('cursor').style.top=e.clientY+'px';
+});
+
+// SIM STATE
+let vars={tension:72,complexity:58,hope:45,chaos:30,pop:247,timedil:1};
+let features={gravity:true,fate:true,freewill:false,entropy:true};
+let running=false,cycle=0,frame=0,simT=0,beat=0,beatProgress=0;
+let lastTime=0,fps=60;
+
+function updateVar(name,val){
+  const labels={tension:'tension',complexity:'complexity',hope:'hope',chaos:'chaos',pop:'pop',timedil:'timedil'};
+  if(name==='pop'){vars.pop=parseInt(val);document.getElementById('v-pop').textContent=val;document.getElementById('agent-count').textContent=val;reinitParticles()}
+  else if(name==='timedil'){vars.timedil=val/10;document.getElementById('v-time').textContent=(val/10).toFixed(1)}
+  else{vars[name]=parseInt(val);document.getElementById('v-'+name).textContent=val}
+}
+function toggleFeature(el,name){el.classList.toggle('on');features[name]=el.classList.contains('on')}
+
+// PARTICLES / AGENTS
+const canvas=document.getElementById('main-sim-canvas');
+const ctx=canvas.getContext('2d');
+let agents=[];
+function initCanvas(){canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight}
+initCanvas();window.addEventListener('resize',initCanvas);
+
+function reinitParticles(){
+  agents=[];
+  for(let i=0;i<vars.pop;i++){
+    agents.push({
+      x:Math.random()*canvas.width,y:Math.random()*canvas.height,
+      vx:(Math.random()-0.5)*2,vy:(Math.random()-0.5)*2,
+      r:Math.random()*3+1,
+      group:Math.floor(Math.random()*3),// 0=protagonist,1=ally,2=conflict
+      energy:Math.random(),phase:Math.random()*Math.PI*2
+    });
+  }
+}
+reinitParticles();
+
+const groups=[{color:'#00d4ff'},{color:'#00ff88'},{color:'#ff3355'}];
+const storyTexts=[
+  ['The simulation begins. The ordinary world takes shape — patterns forming, relationships coalescing from chaos.','Protagonists emerge from the population, their trajectories beginning to diverge from the crowd.'],
+  ['A disturbance propagates through the system. The call has been heard. Initial resistance detected.','Energy patterns shift. The inciting event propagates outward like a wave through the simulation.'],
+  ['Threshold crossed. Old equilibrium permanently disrupted. New attractor states forming.','The protagonist agents separate from baseline population. Their velocity profiles are now unique.'],
+  ['Conflict agents intensifying. Alliances forming and dissolving. The middle act chaos begins.','Complexity index rising. Multiple plot threads visible as distinct flow patterns in the field.'],
+  ['CRITICAL EVENT: Maximum tension state. System on edge of phase transition.','The ordeal: protagonist agents near collapse. Monitoring vital parameters...'],
+  ['Phase transition complete. New stable configuration emerging from chaos.','Reward state achieved. Protagonist energy signature transformed. Integration patterns visible.'],
+  ['Final convergence beginning. All threads resolving toward unified attractor.','Resolution wave propagating. System moving toward new equilibrium state.'],
+  ['SIMULATION COMPLETE. The story has run its full arc. Narrative entropy at minimum.','Stable end state achieved. The story is now a memory in the simulation\'s archive.'],
+];
+let textIdx=0;
+
+function toggleRun(){
+  running=!running;
+  const btn=document.getElementById('run-btn');
+  btn.textContent=running?'■ STOP':'▶ RUN';
+  btn.classList.toggle('running',running);
+}
+
+const beatTexts=storyTexts;
+let evCount=0;
+const eventMessages=['protagonist trajectory diverging from mean','conflict cluster forming at edge','alliance network: +3 connections','entropy spike detected at node 47','fate line intersecting free will vector','memory palace sector: unlocked','shadow archetype: active','resolution wave: 12% propagated'];
+
+function addEvent(){
+  const log=document.getElementById('event-log');
+  const line=document.createElement('div');line.className='ev-line';
+  const now=new Date();const ts=now.toTimeString().slice(0,8);
+  line.innerHTML=`<span class="ev-time">${ts}</span>${eventMessages[evCount%eventMessages.length]}`;
+  log.insertBefore(line,log.firstChild);
+  if(log.children.length>8)log.removeChild(log.lastChild);
+  evCount++;
+}
+
+function updateMetrics(){
+  const t=vars.tension/100,c=vars.complexity/100,h=vars.hope/100,ch=vars.chaos/100;
+  const conflict=Math.min(100,Math.floor(t*80+ch*20+beat*2));
+  const resolution=Math.min(100,Math.floor(h*40+(beat/7)*60));
+  const entropy2=Math.min(100,Math.floor(ch*60+(1-h)*40));
+  const meaning=Math.min(100,Math.floor(h*40+t*30+c*30));
+  [['conflict',conflict,'#ff3355'],['resolution',resolution,'#00ff88'],['entropy',entropy2,'#ff9900'],['meaning',meaning,'#00d4ff']].forEach(([id,val,col])=>{
+    const bar=document.getElementById('m-'+id);if(bar){bar.style.width=val+'%';bar.style.background=col}
+    const mval=document.getElementById('mv-'+id);if(mval)mval.textContent=val+'%';
+  });
+  const resolve=Math.max(0,80-beat*5+h*30);const clarity=Math.min(100,beat*12+h*20);const fear=Math.max(0,65-h*30+t*20);
+  [['resolve',resolve,'#00d4ff'],['clarity',clarity,'#aaff00'],['fear',fear,'#ff00aa']].forEach(([id,val,col])=>{
+    const bar=document.getElementById('m-'+id);if(bar){bar.style.width=val+'%';bar.style.background=col}
+    const mval=document.getElementById('mv-'+id);if(mval)mval.textContent=Math.floor(val)+'%';
+  });
+}
+
+let rafId;
+function loop(now){
+  if(lastTime){fps=Math.round(1000/(now-lastTime))}lastTime=now;
+  const dt=vars.timedil*0.016;
+  if(running){
+    cycle++;frame++;simT+=dt;
+    document.getElementById('cycle-count').textContent=cycle;
+    document.getElementById('frame-num').textContent=frame;
+    document.getElementById('fps-num').textContent=fps;
+    const h=Math.floor(simT/3600),m=Math.floor((simT%3600)/60),s=Math.floor(simT%60);
+    document.getElementById('sim-time').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    beatProgress+=0.002*vars.timedil;
+    if(beatProgress>=1){beatProgress=0;beat=Math.min(7,beat+1);
+      document.querySelectorAll('.story-beat').forEach((b,i)=>{b.classList.toggle('active',i===beat);b.querySelector('.beat-fill').style.width=i<beat?'100%':i===beat?'0%':'0%'});
+      document.getElementById('phase-display').textContent=`ACT ${beat<3?'I':beat<6?'II':'III'}`;
+      if(storyTexts[beat])document.getElementById('story-text').textContent=storyTexts[beat][Math.floor(Math.random()*storyTexts[beat].length)];
+      addEvent();
+    }
+    document.querySelectorAll('.story-beat').forEach((b,i)=>{if(i===beat)b.querySelector('.beat-fill').style.width=(beatProgress*100)+'%'});
+    updateMetrics();
+    if(cycle%120===0)addEvent();
+  }
+  // RENDER
+  canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;
+  const W=canvas.width,H=canvas.height;
+  ctx.fillStyle='rgba(5,9,15,0.15)';ctx.fillRect(0,0,W,H);
+  // Center gravity well
+  if(features.gravity){
+    const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,100);
+    g.addColorStop(0,'rgba(0,212,255,0.05)');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  agents.forEach(a=>{
+    if(running){
+      // Forces
+      if(features.gravity){const dx=W/2-a.x,dy=H/2-a.y;const d=Math.sqrt(dx*dx+dy*dy);a.vx+=dx/d*0.02*(vars.tension/100);a.vy+=dy/d*0.02*(vars.tension/100)}
+      if(features.entropy){a.vx+=(Math.random()-0.5)*vars.chaos*0.005;a.vy+=(Math.random()-0.5)*vars.chaos*0.005}
+      if(features.fate){a.vx*=0.99;a.vy*=0.99}
+      a.x+=a.vx;a.y+=a.vy;a.phase+=0.05;
+      if(a.x<0||a.x>W)a.vx*=-0.8;if(a.y<0||a.y>H)a.vy*=-0.8;
+    }
+    const pulsed=a.r*(1+Math.sin(a.phase)*0.2);
+    const grp=groups[a.group];
+    ctx.beginPath();ctx.arc(a.x,a.y,pulsed,0,Math.PI*2);
+    ctx.fillStyle=grp.color+(a.group===0?'cc':'66');ctx.fill();
+  });
+  // Grid overlay
+  ctx.strokeStyle='rgba(0,212,255,0.03)';ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  rafId=requestAnimationFrame(loop);
+}
+loop(0);
+
+// PRESETS
+const presets={
+  tragedy:{tension:90,complexity:80,hope:15,chaos:50},
+  hero:{tension:70,complexity:65,hope:75,chaos:30},
+  comedy:{tension:40,complexity:50,hope:85,chaos:25},
+  cosmic:{tension:85,complexity:95,hope:5,chaos:90},
+  random:{tension:Math.random()*100,complexity:Math.random()*100,hope:Math.random()*100,chaos:Math.random()*100}
+};
+function loadPreset(name){
+  const p=presets[name]||presets.random;
+  Object.entries(p).forEach(([k,v])=>{
+    vars[k]=Math.floor(v);
+    const sl=document.getElementById('sl-'+k);if(sl){sl.value=Math.floor(v)}
+    const lab=document.getElementById('v-'+k);if(lab)lab.textContent=Math.floor(v);
+  });
+}
+</script>
+</body>
+</html>
